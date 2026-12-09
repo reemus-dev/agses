@@ -27,13 +27,15 @@ node_modules/
 
 # ── Agents ──────
 
+*.local.md
+
 # Claude Code
 .claude/*.local.json
 .mcp.json
-CLAUDE.local.md
 
 # Other agents and tools
 .agents/*
+!.agents/context/
 !.agents/filehooks.*
 !.agents/skills/
 .air/
