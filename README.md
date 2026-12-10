@@ -330,7 +330,7 @@ mise run check
 ```
 
 Run from source with `bun src/index.ts <command>`. To try a command on the test
-fixtures instead of your own sessions, set `CLAUDE_CONFIG_DIR=test/fixtures`.
+fixtures instead of your own sessions, set `CLAUDE_CONFIG_DIR=tests/fixtures`.
 
 ## License
 

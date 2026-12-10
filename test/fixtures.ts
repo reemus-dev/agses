@@ -1,8 +1,8 @@
-// Writes the Claude Code transcripts in test/fixtures/projects
+// Writes the Claude Code transcripts in tests/fixtures/projects
 import {mkdirSync, rmSync, writeFileSync} from "node:fs";
 import path from "node:path";
 
-const root = path.join(import.meta.dir, "fixtures/projects");
+const root = path.join(import.meta.dir, "../tests/fixtures/projects");
 rmSync(root, {recursive: true, force: true});
 
 type Entry = Record<string, unknown>;
@@ -496,6 +496,23 @@ const BETA = "-work-beta";
       result: "Workflow agent answer",
     },
   ]);
+}
+
+// ─── Beta: non-ASCII text ───────────────────────────────────────────────────
+
+// Last, so its entries shift the uuids of no other fixture
+{
+  const id = sessionUuid("b", 6);
+  const t = transcript(id, "/work/beta", "2026-01-01T07:00:00Z");
+  // Accented letters in both cases, wide CJK and an emoji outside the BMP
+  t.user(
+    "Résumé the café notes for the ÉCOLE team 🚀, then translate: キャッシュ層はレスポンスを保存し、読み込みを速くします。",
+  );
+  t.assistant("msg_b6", [
+    text("Voilà, the école team gets the résumé: 漢字とかなの説明 🚀🚀"),
+  ]);
+  t.meta({type: "ai-title", aiTitle: "Café notes 🚀 キャッシュ層の説明"});
+  write(BETA, `${id}.jsonl`, t.entries);
 }
 
 console.log(`Wrote fixtures to ${root}`);

@@ -4,7 +4,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 
 const ENTRY = path.join(import.meta.dir, "../src/index.ts");
-const FIXTURES = path.join(import.meta.dir, "fixtures");
+const FIXTURES = path.join(import.meta.dir, "../tests/fixtures");
 
 const THREAD = "a0000000-0000-4000-8000-000000000001";
 const COMPACTIONS = "a0000000-0000-4000-8000-000000000002";
@@ -17,6 +17,7 @@ const UNNAMED = "b0000000-0000-4000-8000-000000000003";
 const LARGE_FIRST_ENTRY = "b0000000-0000-4000-8000-000000000004";
 const MOVED = "c0000000-0000-4000-8000-000000000001";
 const MOVED_CONTINUING = "b0000000-0000-4000-8000-000000000005";
+const NON_ASCII = "b0000000-0000-4000-8000-000000000006";
 
 const SPAWNED_AGENT = "a0000000000000005";
 const FORKED_AGENT = "a0000000000000006";
@@ -131,7 +132,7 @@ describe("discovery", () => {
     }>("projects");
     expect(projects.map(({project, sessions}) => [project, sessions])).toEqual([
       ["/work/alpha", 4],
-      ["/work/beta", 5],
+      ["/work/beta", 6],
     ]);
 
     const {sessions} = await json<{sessions: Session[]}>("sessions", "--all");
@@ -140,6 +141,7 @@ describe("discovery", () => {
       [CONTINUING, "/work/alpha"],
       [COMPACTIONS, "/work/alpha"],
       [THREAD, "/work/alpha"],
+      [NON_ASCII, "/work/beta"],
       [MOVED_CONTINUING, "/work/beta"],
       // Its cwd first appears beyond the first 64 KB, behind a pasted image
       [LARGE_FIRST_ENTRY, "/work/beta"],

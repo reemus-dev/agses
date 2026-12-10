@@ -50,9 +50,9 @@ mise run check
 Run from source with `bun src/index.ts <command>`.
 
 `test/cli.test.ts` runs the CLI against the Claude Code transcripts in
-`test/fixtures`. Point `CLAUDE_CONFIG_DIR` at that directory to try a command on
-them. `test/fixtures.ts` writes them. Change it rather than the transcripts, and
-run `bun test/fixtures.ts`.
+`tests/fixtures`. Point `CLAUDE_CONFIG_DIR` at that directory to try a command
+on them. `test/fixtures.ts` writes them. Change it rather than the transcripts,
+and run `bun test/fixtures.ts`.
 
 Release with `mise run release patch NOTES` (or `minor`, `major`, an exact
 version), where `NOTES` is a Markdown file of release notes. It sets the version
