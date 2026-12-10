@@ -66,3 +66,7 @@ Thumbs.db
 .directory
 .fuse_hidden*
 .nfs*
+
+# ── Rust ──────
+
+/target/

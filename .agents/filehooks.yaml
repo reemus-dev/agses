@@ -21,8 +21,23 @@ hooks:
     include: ["**/*.{ts,tsx,js,mjs,json,jsonc,md,yaml,yml,toml}"]
     cmd: mise exec -- oxfmt --no-error-on-unmatched-pattern {{files}}
 
+  # cargo fmt formats the whole crate, which is quick at this size.
+  - name: rustfmt
+    events: ["turn_end"]
+    include: ["**/*.rs"]
+    cmd: mise exec -- cargo fmt
+
   - name: Check
     events: ["agent_before_settle"]
     skip_if_env: [AGENCY_SUBAGENT_ID]
-    include: ["**/*.ts", "**/tsconfig.json", "**/.ox*l*", "**/*.md"]
+    include:
+      - "**/*.ts"
+      - "**/tsconfig.json"
+      - "**/.ox*l*"
+      - "**/*.md"
+      - "**/*.rs"
+      - "Cargo.*"
+      - "clippy.toml"
+      - ".mise.toml"
+      - "tests/**"
     cmd: mise run check

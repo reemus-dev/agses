@@ -5,6 +5,7 @@ _.path = ["{{config_root}}/node_modules/.bin"]
 bun = "1.4.3"
 # oxfmt, oxlint and tsc start through Node shebangs
 node = "26.8.1"
+rust = { version = "1.100.1", components = "rustfmt,clippy" }
 
 # ── Setup ───────────────────────────────────────────────────────────────────
 
@@ -13,6 +14,9 @@ description = "Install the locked dependencies into node_modules"
 run = "bun install --frozen-lockfile"
 
 # ── Checks ──────────────────────────────────────────────────────────────────
+
+# Each task runs its Rust step beside the TypeScript one, until the port deletes
+# the TypeScript
 
 [tasks.check]
 description = "Typecheck, lint, check formatting and test without modifying files"
@@ -23,26 +27,30 @@ description = "Typecheck the CLI"
 run = "tsc -p tsconfig.json"
 
 [tasks.test]
-description = "Run the CLI against the fixture sessions"
-run = "bun test"
+description = "Run the CLI against the fixture sessions, and the unit tests"
+run = ["bun test", "cargo test --locked --bins"]
 
 [tasks.lint]
 description = "Lint the CLI without modifying files"
-run = "oxlint"
+run = ["oxlint", "cargo clippy --all-targets --locked -- -D warnings"]
 
 [tasks."format:check"]
 description = "Check formatting of repository files without modifying them"
-run = "oxfmt --check"
+run = ["oxfmt --check", "cargo fmt --check"]
 
 # ── Fixes ───────────────────────────────────────────────────────────────────
 
 [tasks.fix]
-description = "Apply oxlint's safe fixes, then format repository files"
-run = ["oxlint --fix", { task = "format" }]
+description = "Apply oxlint's and clippy's safe fixes, then format repository files"
+run = [
+  "oxlint --fix",
+  "cargo clippy --all-targets --locked --fix --allow-dirty --allow-staged",
+  { task = "format" },
+]
 
 [tasks.format]
 description = "Format repository files"
-run = "oxfmt"
+run = ["oxfmt", "cargo fmt"]
 
 # ── Release ─────────────────────────────────────────────────────────────────
 

@@ -1,0 +1,30 @@
+[package]
+name = "agses"
+version = "0.3.1"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+
+[dependencies]
+
+# rust.md, section 10, holds the reason for each lint
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+# Store data never panics the CLI
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+string_slice = "deny"
+unreachable = "deny"
+todo = "deny"
+# A tripwire: store data is read through json::Fields
+disallowed_types = "deny"
+disallowed_methods = "deny"
+# Every write to stdout goes through the one writer
+print_stdout = "deny"
+# An exception states its invariant
+allow_attributes_without_reason = "deny"
