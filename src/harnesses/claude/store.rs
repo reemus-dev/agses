@@ -1,25 +1,20 @@
 //! Where Claude Code keeps sessions, and which project each belongs to.
 
-use std::cmp::Reverse;
 use std::collections::HashSet;
 use std::env;
-use std::fs::{self, File};
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use indexmap::IndexMap;
 use indexmap::map::Entry;
-use jiff::Timestamp;
 use sha2::{Digest, Sha256};
 
-use super::metadata::{self, Metadata};
+use super::metadata::{self, Metadata, Scan};
 use super::{Continued, Project, Session};
 use crate::core::contract::SessionRow;
-use crate::json::Record;
 use crate::parallel;
 
 const HEX_ID_LENGTH: usize = 14;
-/// How much of a transcript's end to search for its `continued-in` entry
-const TAIL_BYTES: u64 = metadata::SCAN_BYTES;
 const FOLDER_NAME_LENGTH: usize = 200;
 
 /// The config directory: `CLAUDE_CONFIG_DIR`, as Claude Code reads it, else
@@ -38,15 +33,17 @@ pub fn config_dir() -> PathBuf {
 pub fn projects() -> Vec<Project> {
     let transcripts = transcripts(&config_dir().join("projects"));
     let paths: Vec<(&String, &PathBuf)> = transcripts.iter().collect();
-    let metadata = parallel::map(&paths, |(_, transcript)| {
-        metadata::read(transcript).ok().flatten()
-    });
-    let sessions: Vec<(&str, &Path, Metadata)> = paths
+    let scans = parallel::map(&paths, |(_, transcript)| metadata::read(transcript).ok());
+    let scanned: Vec<(&str, &Path, &Scan)> = paths
         .iter()
-        .zip(metadata)
-        .filter_map(|((id, transcript), metadata)| {
-            Some((id.as_str(), transcript.as_path(), metadata?))
+        .zip(&scans)
+        .filter_map(|((id, transcript), scan)| {
+            Some((id.as_str(), transcript.as_path(), scan.as_ref()?))
         })
+        .collect();
+    let sessions: Vec<(&str, &Path, &Metadata)> = scanned
+        .iter()
+        .filter_map(|(id, transcript, scan)| Some((*id, *transcript, scan.metadata.as_ref()?)))
         .collect();
 
     let folder = |transcript: &Path| -> String {
@@ -76,14 +73,16 @@ pub fn projects() -> Vec<Project> {
         }
     }
 
-    // A session stays listed until a listed session continues it
-    let continuations: IndexMap<String, String> = continuations(&transcripts)
-        .into_iter()
-        .filter(|(next, _)| own_projects.contains_key(next.as_str()))
+    // Continuing session ID → ID of the session it continues. A session stays
+    // listed until a listed session continues it.
+    let continuations: IndexMap<&str, &str> = scanned
+        .iter()
+        .filter_map(|(id, _, scan)| Some((scan.continued_in.as_deref()?, *id)))
+        .filter(|(next, _)| own_projects.contains_key(next))
         .collect();
     let continued_in: IndexMap<&str, &str> = continuations
         .iter()
-        .map(|(next, earlier)| (earlier.as_str(), next.as_str()))
+        .map(|(&next, &earlier)| (earlier, next))
         .collect();
     let project_of = |id: &str| -> Option<&str> {
         let mut seen = HashSet::from([id]);
@@ -97,76 +96,66 @@ pub fn projects() -> Vec<Project> {
         own_projects.get(latest).copied()
     };
 
-    let mut newest_first: Vec<&(&str, &Path, Metadata)> = sessions.iter().collect();
-    newest_first.sort_by(|(left_id, _, left), (right_id, _, right)| {
-        right
-            .modified
-            .cmp(&left.modified)
-            .then_with(|| left_id.cmp(right_id))
+    let mut found: Vec<(bool, &str, Session)> = sessions
+        .iter()
+        .filter_map(|(id, transcript, metadata)| {
+            let project = project_of(id)?;
+            let mut continues: Vec<Continued> = Vec::new();
+            let mut earlier = continuations.get(id);
+            while let Some(&id) = earlier {
+                if continues.iter().any(|session| session.id == id) {
+                    break;
+                }
+                let Some(transcript) = transcripts.get(id) else {
+                    break;
+                };
+                continues.insert(
+                    0,
+                    Continued {
+                        id: id.to_owned(),
+                        transcript: transcript.clone(),
+                    },
+                );
+                earlier = continuations.get(id);
+            }
+            let session = Session {
+                row: SessionRow {
+                    id: (*id).to_owned(),
+                    hex_id: hex_id(id),
+                    project: project.to_owned(),
+                    name: metadata.name.clone(),
+                    created: metadata.created,
+                    last_activity: metadata.modified,
+                    size: metadata.size,
+                },
+                first_prompt: metadata.first_prompt.clone(),
+                transcript: transcript.to_path_buf(),
+                continues,
+            };
+            Some((continued_in.contains_key(id), project, session))
+        })
+        .collect();
+    // Listed sessions go first, so a project takes the place of its newest
+    // listed session
+    found.sort_by(|(left_continued, _, left), (right_continued, _, right)| {
+        left_continued
+            .cmp(right_continued)
+            .then_with(|| left.row.newest_first(&right.row))
     });
     let mut projects: IndexMap<&str, Project> = IndexMap::new();
-    for (id, transcript, metadata) in newest_first {
-        let Some(project) = project_of(id) else {
-            continue;
-        };
-        let mut continues: Vec<Continued> = Vec::new();
-        let mut earlier = continuations.get(*id);
-        while let Some(id) = earlier {
-            if continues.iter().any(|session| &session.id == id) {
-                break;
-            }
-            let Some(transcript) = transcripts.get(id) else {
-                break;
-            };
-            continues.insert(
-                0,
-                Continued {
-                    id: id.clone(),
-                    transcript: transcript.clone(),
-                },
-            );
-            earlier = continuations.get(id);
-        }
-        let session = Session {
-            row: SessionRow {
-                id: (*id).to_owned(),
-                hex_id: hex_id(id),
-                project: project.to_owned(),
-                name: metadata.name.clone(),
-                created: metadata.created.map(to_millis),
-                last_activity: to_millis(
-                    Timestamp::try_from(metadata.modified).unwrap_or_default(),
-                ),
-                size: metadata.size,
-            },
-            first_prompt: metadata.first_prompt.clone(),
-            transcript: transcript.to_path_buf(),
-            continues,
-        };
+    for (continued, project, session) in found {
         let record = projects.entry(project).or_insert_with(|| Project {
             path: project.to_owned(),
             sessions: Vec::new(),
             continued: Vec::new(),
         });
-        if continued_in.contains_key(id) {
+        if continued {
             record.continued.push(session);
         } else {
             record.sessions.push(session);
         }
     }
-
-    let mut projects: Vec<Project> = projects.into_values().collect();
-    for project in &mut projects {
-        project
-            .sessions
-            .sort_by_key(|session| Reverse(session.row.last_activity));
-    }
-    projects
-}
-
-/// Timestamps print with milliseconds, so they compare at that precision too
-fn to_millis(timestamp: Timestamp) -> Timestamp {
-    Timestamp::from_millisecond(timestamp.as_millisecond()).unwrap_or(timestamp)
+    projects.into_values().collect()
 }
 
 fn hex_id(id: &str) -> String {
@@ -251,35 +240,4 @@ fn is_session_id(text: &str) -> bool {
             part.len() == length && part.bytes().all(|byte| byte.is_ascii_hexdigit())
         })
     }) && parts.next().is_none()
-}
-
-/// Continuing session ID → ID of the session it continues. Resuming a
-/// compacted session can move it to a new transcript that repeats the
-/// compaction. The old transcript then ends with a `continued-in` entry naming
-/// the new session. Only the tail is searched, so a link is missed if the old
-/// session ran on long after it.
-fn continuations(transcripts: &IndexMap<String, PathBuf>) -> IndexMap<String, String> {
-    let paths: Vec<(&String, &PathBuf)> = transcripts.iter().collect();
-    let found = parallel::map(&paths, |(id, transcript)| {
-        continued_in(transcript).map(|next| (next, (*id).clone()))
-    });
-    found.into_iter().flatten().collect()
-}
-
-/// The session that a transcript's last `continued-in` entry names
-fn continued_in(transcript: &Path) -> Option<String> {
-    let mut file = File::open(transcript).ok()?;
-    let start = file.metadata().ok()?.len().saturating_sub(TAIL_BYTES);
-    let text = metadata::read_text(&mut file, start).ok()?;
-    // A cut first line is not JSON
-    let line = text
-        .split('\n')
-        .skip(usize::from(start > 0))
-        .filter(|line| line.contains("\"type\":\"continued-in\""))
-        .last()?;
-    let record = Record::parse(line.as_bytes())?;
-    record
-        .fields()
-        .str("continuedInSessionId")
-        .map(str::to_owned)
 }

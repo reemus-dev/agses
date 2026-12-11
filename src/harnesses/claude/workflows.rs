@@ -199,12 +199,8 @@ fn read_run(
     subagents: &[&Subagent],
 ) -> Run {
     let snapshot_file = directory.join("workflows").join(format!("{run_id}.json"));
-    let snapshot = snapshot_file
-        .is_file()
-        .then(|| json::read_object(&snapshot_file));
-    let snapshot_fields = snapshot
-        .as_ref()
-        .and_then(|snapshot| snapshot.as_ref().map(Record::fields));
+    let snapshot = json::read_object(&snapshot_file);
+    let snapshot_fields = snapshot.as_ref().map(Record::fields);
     let journal_file = directory
         .join("subagents")
         .join("workflows")
@@ -263,7 +259,7 @@ fn read_run(
         name: described(reported.map(|launch| &launch.name), "workflowName"),
         summary: described(reported.map(|launch| &launch.summary), "summary"),
         script_path: described(reported.map(|launch| &launch.script_path), "scriptPath"),
-        snapshot: snapshot.is_some().then_some(snapshot_file),
+        snapshot: snapshot_file.is_file().then_some(snapshot_file),
         error: current_text("error"),
         result: current.and_then(|current| current.json("result")),
         tokens: number("totalTokens"),

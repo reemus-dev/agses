@@ -232,8 +232,12 @@ impl Iterator for Records {
 }
 
 /// A JSON file that holds one object, which may open with a byte order mark.
-/// None when the file is missing, unreadable or not an object.
+/// None when the file is missing, unreadable, not a regular file (a FIFO would
+/// block the read) or not an object.
 pub fn read_object(path: &Path) -> Option<Record> {
+    if !path.is_file() {
+        return None;
+    }
     let bytes = std::fs::read(path).ok()?;
     Record::parse(bytes.strip_prefix(BOM).unwrap_or(&bytes))
 }

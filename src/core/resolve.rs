@@ -1,6 +1,5 @@
 //! Which project and which session the user named.
 
-use std::cmp::Reverse;
 use std::env;
 use std::path::{Component, Path, PathBuf};
 
@@ -50,7 +49,7 @@ pub fn listed<S: AsRef<SessionRow>>(projects: &[Project<S>]) -> Vec<&S> {
         .iter()
         .flat_map(|project| &project.sessions)
         .collect();
-    sessions.sort_by_key(|session| Reverse(session.as_ref().last_activity));
+    sessions.sort_by(|left, right| left.as_ref().newest_first(right.as_ref()));
     sessions
 }
 
@@ -106,9 +105,8 @@ pub fn session<'a, S: AsRef<SessionRow>>(
             .ok_or_else(|| Unresolved::UnknownProject(project.path.clone()));
     };
 
-    if text.to_lowercase().ends_with(".jsonl") {
-        let file = text.rsplit('/').next().unwrap_or(text);
-        let id = file.strip_suffix(".jsonl").unwrap_or(file);
+    if let Some(path) = text.strip_suffix(".jsonl") {
+        let id = path.rsplit('/').next().unwrap_or(path);
         let session = projects
             .iter()
             .flat_map(|project| project.sessions.iter().chain(&project.continued))

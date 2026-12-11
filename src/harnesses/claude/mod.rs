@@ -121,10 +121,13 @@ pub fn subagents(session: &Session) -> Vec<Subagent> {
     subagents
 }
 
-/// When the transcript's first entry was written
+/// The transcript's first recorded time. A fork that copies its parent's
+/// thread takes that thread's first time, so such forks of one parent tie.
 fn started(transcript: &Path) -> Option<Timestamp> {
-    let first = json::records(transcript).ok()?.next()?.ok()?;
-    first.fields().str("timestamp")?.parse().ok()
+    json::records(transcript)
+        .ok()?
+        .map_while(Result::ok)
+        .find_map(|record| record.fields().str("timestamp")?.parse().ok())
 }
 
 /// Each `agent-*.jsonl` below `directory`, with the directories that lead to

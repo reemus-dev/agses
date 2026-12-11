@@ -1,5 +1,7 @@
 //! The rows a reader returns, which every command can show.
 
+use std::cmp::Ordering;
+
 use jiff::Timestamp;
 
 /// A session as listings show it
@@ -15,6 +17,16 @@ pub struct SessionRow {
     pub last_activity: Timestamp,
     /// The transcript's size in bytes
     pub size: u64,
+}
+
+impl SessionRow {
+    /// The order sessions list in: latest activity first, then by ID
+    pub fn newest_first(&self, other: &Self) -> Ordering {
+        other
+            .last_activity
+            .cmp(&self.last_activity)
+            .then_with(|| self.id.cmp(&other.id))
+    }
 }
 
 impl AsRef<Self> for SessionRow {

@@ -1,4 +1,3 @@
-use std::cmp::Reverse;
 use std::io::Write;
 
 use clap::Args;
@@ -35,7 +34,7 @@ struct SummaryJson {
 }
 
 pub fn run(arguments: &Arguments, out: &mut impl Write) -> Result<(), Failure> {
-    let mut summaries: Vec<Summary> = store::projects()
+    let summaries: Vec<Summary> = store::projects()
         .iter()
         .filter_map(|project| {
             let latest = project.sessions.first()?;
@@ -56,7 +55,6 @@ pub fn run(arguments: &Arguments, out: &mut impl Write) -> Result<(), Failure> {
             })
         })
         .collect();
-    summaries.sort_by_key(|summary| Reverse(summary.last_activity));
 
     if arguments.format.json() {
         #[derive(Serialize)]

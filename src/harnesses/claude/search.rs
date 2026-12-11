@@ -20,19 +20,16 @@ pub struct Hits {
 /// each where a message matches
 pub fn search(session: &Session, query: &Query, children: bool) -> io::Result<Vec<Hits>> {
     let subagents = subagents(session);
-    let mut threads = vec![(None, session_events(session, &subagents)?)];
+    let mut found: Vec<Hits> = hits(None, session_events(session, &subagents)?, query)
+        .into_iter()
+        .collect();
     if children {
         for subagent in &subagents {
-            threads.push((
-                Some(subagent.clone()),
-                subagent_events(&subagents, subagent)?,
-            ));
+            let events = subagent_events(&subagents, subagent)?;
+            found.extend(hits(Some(subagent.clone()), events, query));
         }
     }
-    Ok(threads
-        .into_iter()
-        .filter_map(|(subagent, events)| hits(subagent, events, query))
-        .collect())
+    Ok(found)
 }
 
 fn hits(subagent: Option<Subagent>, events: Vec<Event>, query: &Query) -> Option<Hits> {
