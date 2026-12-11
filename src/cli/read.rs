@@ -1,15 +1,14 @@
 use std::io::Write;
 
-use clap::{ArgAction, Args, ValueEnum};
+use clap::{Args, ValueEnum};
 use serde::Serialize;
 
 use super::event::{EventJson, compact, detail};
 use super::render::{SessionJson, SubagentJson, session_frontmatter};
 use super::thread::{ThreadArgs, entry};
-use super::{Failure, FormatArg, WindowArgs, positive};
+use super::{EntryFlags, Failure, FormatArg, WindowArgs, positive};
 use crate::core::contract::Role;
 use crate::core::output::print_json;
-use crate::core::select::Filter;
 use crate::harnesses::claude::events::Event;
 
 #[derive(Args)]
@@ -19,19 +18,15 @@ pub struct Arguments {
     /// Message role
     #[arg(long, short = 'r', value_enum, default_value_t = RoleArg::Both)]
     role: RoleArg,
-    /// Leave out tool calls
-    #[arg(long = "no-tools", action = ArgAction::SetFalse)]
-    tools: bool,
-    /// Include attachment, meta, and system entries
-    #[arg(long, short = 'x')]
-    extra: bool,
+    #[command(flatten)]
+    entries: EntryFlags,
     #[command(flatten)]
     window: WindowArgs,
     /// Read one outline entry in full
-    #[arg(long, value_name = "position")]
+    #[arg(long, value_name = "position", allow_hyphen_values = true)]
     entry: Option<String>,
     /// Keep only the most recent events within an estimated token budget
-    #[arg(long, short = 't', value_name = "count")]
+    #[arg(long, short = 't', value_name = "count", allow_hyphen_values = true)]
     tokens: Option<String>,
     #[command(flatten)]
     format: FormatArg,
@@ -97,18 +92,9 @@ pub fn run(arguments: &Arguments, out: &mut impl Write) -> Result<(), Failure> {
         return Ok(());
     }
 
-    let filter = Filter {
-        role: arguments.role.role(),
-        tools: arguments.tools,
-        extra: arguments.extra,
-    };
-    let shown: Vec<(usize, &Event)> = thread
-        .events
-        .iter()
-        .enumerate()
-        .map(|(index, event)| (index + 1, event))
-        .filter(|(_, event)| filter.shows(event.body.kind()))
-        .collect();
+    let shown = arguments
+        .entries
+        .shown(&thread.events, arguments.role.role());
     let window = arguments.window.window(shown.len())?;
     let mut selected = shown.get(window).unwrap_or_default();
     if let Some(budget) = budget {

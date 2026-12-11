@@ -26,7 +26,13 @@ pub struct Arguments {
     #[arg(long, short = 'r', value_enum, default_value_t = RoleArg::Both)]
     role: RoleArg,
     /// Adjacent messages on each side
-    #[arg(long, short = 'c', value_name = "count", default_value = "0")]
+    #[arg(
+        long,
+        short = 'c',
+        value_name = "count",
+        allow_hyphen_values = true,
+        default_value = "0"
+    )]
     context: String,
     /// Interpret the query as a regular expression
     #[arg(long, short = 'R')]

@@ -21,7 +21,7 @@ pub fn output_width() -> usize {
     }
     env::var("COLUMNS")
         .ok()
-        .and_then(|columns| columns.parse().ok())
+        .and_then(|columns| columns.trim().parse().ok())
         .filter(|&columns| columns > 0)
         .unwrap_or(DEFAULT_WIDTH)
 }

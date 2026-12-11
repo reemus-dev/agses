@@ -18,7 +18,7 @@ pub struct Arguments {
     #[arg(long, short = 'a')]
     all: bool,
     /// Show at most this many sessions
-    #[arg(long, value_name = "count")]
+    #[arg(long, value_name = "count", allow_hyphen_values = true)]
     limit: Option<String>,
     /// Show each transcript's size
     #[arg(long)]

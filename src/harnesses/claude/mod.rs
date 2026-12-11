@@ -11,8 +11,8 @@ pub mod store;
 mod thread;
 pub mod workflows;
 
-use std::io;
 use std::path::{Path, PathBuf};
+use std::{io, iter};
 
 use events::Event;
 
@@ -60,14 +60,15 @@ pub struct Subagent {
 }
 
 impl Session {
-    /// The transcripts of the sessions this one continues, then its own
-    pub fn transcripts(&self) -> Vec<Continued> {
-        let mut transcripts = self.continues.clone();
-        transcripts.push(Continued {
-            id: self.row.id.clone(),
-            transcript: self.transcript.clone(),
-        });
-        transcripts
+    /// The ID and transcript of each session this one continues, then its own
+    pub fn transcripts(&self) -> impl DoubleEndedIterator<Item = (&str, &Path)> {
+        self.continues
+            .iter()
+            .map(|earlier| (earlier.id.as_str(), earlier.transcript.as_path()))
+            .chain(iter::once((
+                self.row.id.as_str(),
+                self.transcript.as_path(),
+            )))
     }
 }
 
@@ -76,11 +77,11 @@ impl Session {
 /// every continuation. Workflow agents live under `workflows/<runId>/`.
 pub fn subagents(session: &Session) -> Vec<Subagent> {
     let mut subagents = Vec::new();
-    for owner in session.transcripts() {
-        let Some(folder) = owner.transcript.parent() else {
+    for (owner, transcript) in session.transcripts() {
+        let Some(folder) = transcript.parent() else {
             continue;
         };
-        let directory = folder.join(&owner.id).join("subagents");
+        let directory = folder.join(owner).join("subagents");
         for (relative, transcript) in agent_transcripts(&directory) {
             let Some(id) = transcript
                 .file_name()
@@ -129,7 +130,10 @@ fn agent_transcripts(directory: &Path) -> Vec<(Vec<String>, PathBuf)> {
                 let mut nested = relative.clone();
                 nested.push(name);
                 pending.push((nested, entry.path()));
-            } else if name.starts_with("agent-") && name.ends_with(".jsonl") {
+            } else if entry.file_type().is_ok_and(|kind| kind.is_file())
+                && name.starts_with("agent-")
+                && name.ends_with(".jsonl")
+            {
                 found.push((relative.clone(), entry.path()));
             }
         }
@@ -141,8 +145,8 @@ fn agent_transcripts(directory: &Path) -> Vec<(Vec<String>, PathBuf)> {
 /// transcripts it continues
 pub fn session_events(session: &Session, subagents: &[Subagent]) -> io::Result<Vec<Event>> {
     let mut transcripts = Vec::new();
-    for earlier in session.transcripts() {
-        transcripts.push((earlier.id, entry::read(&earlier.transcript)?));
+    for (id, transcript) in session.transcripts() {
+        transcripts.push((id, entry::read(transcript)?));
     }
     let mut entries = thread::join_continued(transcripts);
     thread::relink_compactions(&mut entries);

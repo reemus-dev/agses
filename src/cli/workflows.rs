@@ -18,7 +18,7 @@ pub struct Arguments {
     #[command(flatten)]
     target: Target,
     /// Show this run's agents (run id, prefix, or linked entry ref)
-    #[arg(long, short = 'r', value_name = "id|ref")]
+    #[arg(long, short = 'r', value_name = "id|ref", allow_hyphen_values = true)]
     run: Option<String>,
     #[command(flatten)]
     format: FormatArg,

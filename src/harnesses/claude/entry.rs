@@ -102,18 +102,14 @@ pub enum Block {
         is_error: bool,
     },
     Image,
-    /// Any other block. A server tool's result names its call here.
-    Other {
-        tool_use_id: Option<String>,
-        result: Option<ServerResult>,
+    /// Any other block that names a call: a server tool's result, which
+    /// arrives in the assistant message
+    ServerResult {
+        call_id: String,
+        text: String,
+        is_error: bool,
     },
-}
-
-/// A server tool's result, which arrives in the assistant message
-#[derive(Debug)]
-pub struct ServerResult {
-    pub text: String,
-    pub is_error: bool,
+    Other,
 }
 
 #[derive(Debug, Default)]
@@ -256,9 +252,9 @@ fn block(block: Fields<'_>) -> Block {
             is_error: block.bool("is_error") == Some(true),
         },
         Some("image") => Block::Image,
-        _ => Block::Other {
-            tool_use_id: owned("tool_use_id"),
-            result: block.str("tool_use_id").map(|_| server_result(block)),
+        _ => match block.str("tool_use_id") {
+            Some(call_id) => server_result(block, call_id),
+            None => Block::Other,
         },
     }
 }
@@ -282,7 +278,7 @@ fn content_text(fields: Fields<'_>, key: &str) -> String {
 
 /// The advisor's reply arrives encrypted unless the API returns it in plain
 /// text
-fn server_result(block: Fields<'_>) -> ServerResult {
+fn server_result(block: Fields<'_>, call_id: &str) -> Block {
     let content = block.object("content");
     let field = |key| {
         content
@@ -290,23 +286,16 @@ fn server_result(block: Fields<'_>) -> ServerResult {
             .unwrap_or_default()
             .to_owned()
     };
-    match content.and_then(|content| content.str("type")) {
-        Some("advisor_result") => ServerResult {
-            text: field("text"),
-            is_error: false,
-        },
-        Some("advisor_redacted_result") => ServerResult {
-            text: "[encrypted by the server]".to_owned(),
-            is_error: false,
-        },
-        Some("advisor_tool_result_error") => ServerResult {
-            text: field("error_code"),
-            is_error: true,
-        },
-        _ => ServerResult {
-            text: content_text(block, "content"),
-            is_error: false,
-        },
+    let (text, is_error) = match content.and_then(|content| content.str("type")) {
+        Some("advisor_result") => (field("text"), false),
+        Some("advisor_redacted_result") => ("[encrypted by the server]".to_owned(), false),
+        Some("advisor_tool_result_error") => (field("error_code"), true),
+        _ => (content_text(block, "content"), false),
+    };
+    Block::ServerResult {
+        call_id: call_id.to_owned(),
+        text,
+        is_error,
     }
 }
 

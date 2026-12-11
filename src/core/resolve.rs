@@ -31,8 +31,8 @@ pub enum Unresolved {
         form: Form,
         text: String,
         matches: Vec<SessionRow>,
-        /// Whether the matches came from more than one project
-        across_projects: bool,
+        /// Whether the search covered more than one project
+        several_projects: bool,
     },
 }
 
@@ -168,7 +168,7 @@ fn find<'a, S: AsRef<SessionRow>>(
                 .iter()
                 .map(|session| session.as_ref().clone())
                 .collect(),
-            across_projects: projects.len() > 1,
+            several_projects: projects.len() > 1,
         }),
     };
     if needle.len() == HEX_ID_LENGTH && needle.bytes().all(|byte| byte.is_ascii_hexdigit()) {

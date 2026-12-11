@@ -37,7 +37,7 @@ use regex::Regex;
 use crate::json::{self, Fields, Record};
 
 /// How much of a transcript's start and end to scan for metadata
-const SCAN_BYTES: u64 = 65_536;
+pub(super) const SCAN_BYTES: u64 = 65_536;
 const FIRST_PROMPT_LENGTH: usize = 200;
 
 /// Generated user text that is never a session's first prompt
@@ -120,12 +120,13 @@ pub fn read(transcript: &Path) -> io::Result<Option<Metadata>> {
     }))
 }
 
-/// Up to 64 KB from `start`, as text
-fn read_text(file: &mut File, start: u64) -> io::Result<String> {
+/// Up to 64 KB from `start`, as text without a byte order mark
+pub(super) fn read_text(file: &mut File, start: u64) -> io::Result<String> {
     file.seek(SeekFrom::Start(start))?;
     let mut bytes = Vec::new();
     file.take(SCAN_BYTES).read_to_end(&mut bytes)?;
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
+    let text = String::from_utf8_lossy(&bytes);
+    Ok(text.strip_prefix('\u{feff}').unwrap_or(&text).to_owned())
 }
 
 /// The first prompt a person wrote, on one line and cut to 200 UTF-16 units,

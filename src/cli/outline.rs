@@ -1,14 +1,13 @@
 use std::io::Write;
 
-use clap::{ArgAction, Args};
+use clap::Args;
 use serde::Serialize;
 
 use super::event::{RowJson, outline_rows};
 use super::render::{SessionJson, SubagentJson, session_frontmatter};
 use super::thread::ThreadArgs;
-use super::{Failure, FormatArg, WindowArgs};
+use super::{EntryFlags, Failure, FormatArg, WindowArgs};
 use crate::core::output::{output_width, print_json};
-use crate::core::select::Filter;
 
 #[derive(Args)]
 pub struct Arguments {
@@ -16,30 +15,15 @@ pub struct Arguments {
     thread: ThreadArgs,
     #[command(flatten)]
     window: WindowArgs,
-    /// Leave out tool calls
-    #[arg(long = "no-tools", action = ArgAction::SetFalse)]
-    tools: bool,
-    /// Include attachment, meta, and system entries
-    #[arg(long, short = 'x')]
-    extra: bool,
+    #[command(flatten)]
+    entries: EntryFlags,
     #[command(flatten)]
     format: FormatArg,
 }
 
 pub fn run(arguments: &Arguments, out: &mut impl Write) -> Result<(), Failure> {
     let thread = arguments.thread.read()?;
-    let filter = Filter {
-        role: None,
-        tools: arguments.tools,
-        extra: arguments.extra,
-    };
-    let shown: Vec<(usize, _)> = thread
-        .events
-        .iter()
-        .enumerate()
-        .map(|(index, event)| (index + 1, event))
-        .filter(|(_, event)| filter.shows(event.body.kind()))
-        .collect();
+    let shown = arguments.entries.shown(&thread.events, None);
     let window = arguments.window.window(shown.len())?;
     let omitted_before = window.start;
     let omitted_after = shown.len() - window.end;

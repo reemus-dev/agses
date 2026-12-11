@@ -130,18 +130,24 @@ pub fn runs(session: &Session, subagents: &[Subagent], events: &[Event]) -> Vec<
 
     // Newest first, so a run whose files several sessions hold reads the latest
     let mut run_directories: IndexMap<String, PathBuf> = IndexMap::new();
-    for owner in session.transcripts().iter().rev() {
-        let Some(folder) = owner.transcript.parent() else {
+    for (owner, transcript) in session.transcripts().rev() {
+        let Some(folder) = transcript.parent() else {
             continue;
         };
-        let directory = folder.join(&owner.id);
+        let directory = folder.join(owner);
         let snapshots = store::entries(&directory.join("workflows")).filter_map(|entry| {
+            if !entry.file_type().is_ok_and(|kind| kind.is_file()) {
+                return None;
+            }
             let name = entry.file_name().into_string().ok()?;
             let run = name.strip_suffix(".json")?;
             run.starts_with("wf_").then(|| run.to_owned())
         });
         let journals = store::entries(&directory.join("subagents").join("workflows"))
-            .filter(|entry| entry.path().join("journal.jsonl").is_file())
+            .filter(|entry| {
+                std::fs::symlink_metadata(entry.path().join("journal.jsonl"))
+                    .is_ok_and(|journal| journal.is_file())
+            })
             .filter_map(|entry| entry.file_name().into_string().ok());
         for run in snapshots.chain(journals) {
             run_directories

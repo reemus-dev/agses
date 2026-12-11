@@ -38,11 +38,11 @@ type ByUuid<'a> = IndexMap<&'a str, &'a Entry>;
 /// The entries of a session's transcripts, oldest transcript first, each up to
 /// where the session moved on. A new transcript repeats entries from the
 /// compaction it moved at, which keep their place in the old transcript.
-pub fn join_continued(transcripts: Vec<(String, Vec<Entry>)>) -> Vec<Entry> {
+pub fn join_continued(transcripts: Vec<(&str, Vec<Entry>)>) -> Vec<Entry> {
     let mut entries: Vec<Entry> = Vec::new();
     for (id, transcript) in transcripts {
         if let Some(moved) = entries.iter().position(|entry| {
-            entry.kind == Kind::ContinuedIn && entry.continued_in.as_deref() == Some(id.as_str())
+            entry.kind == Kind::ContinuedIn && entry.continued_in.as_deref() == Some(id)
         }) {
             entries.truncate(moved);
         }
@@ -146,21 +146,24 @@ fn conversation_chain<'a>(chain: &[&'a Entry]) -> Vec<&'a Entry> {
         .iter()
         .filter_map(|entry| entry.parent_uuid.as_deref())
         .collect();
-    let branches: Vec<(&Entry, &Entry)> = chain
-        .iter()
-        .filter(|entry| !parents.contains(entry.uuid()))
-        .filter_map(|terminal| nearest_message(&by_uuid, terminal).map(|leaf| (*terminal, leaf)))
-        .collect();
     let on_main = |leaf: &Entry| !leaf.is_sidechain && !leaf.in_team && !leaf.is_meta;
-    let latest = branches
-        .iter()
-        .rev()
-        .find(|(_, leaf)| on_main(leaf))
-        .or_else(|| branches.last());
-    match latest {
-        Some((terminal, _)) => restore_parallel_tool_calls(&by_uuid, walk_back(&by_uuid, terminal)),
-        None => Vec::new(),
+    // The latest branch with a message, if no branch belongs to the main thread
+    let mut fallback = None;
+    for &terminal in chain.iter().rev() {
+        if parents.contains(terminal.uuid()) {
+            continue;
+        }
+        let Some(leaf) = nearest_message(&by_uuid, terminal) else {
+            continue;
+        };
+        if on_main(leaf) {
+            return restore_parallel_tool_calls(&by_uuid, walk_back(&by_uuid, terminal));
+        }
+        fallback.get_or_insert(terminal);
     }
+    fallback.map_or_else(Vec::new, |terminal| {
+        restore_parallel_tool_calls(&by_uuid, walk_back(&by_uuid, terminal))
+    })
 }
 
 /// Each entry from `from` up through its parents, stopping at a missing parent

@@ -12,18 +12,21 @@ mod sessions;
 mod thread;
 mod workflows;
 
-use std::fmt;
 use std::io::{self, Write};
+use std::{env, fmt};
 
 use clap::error::{ContextKind, ContextValue, ErrorKind};
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
 
+use crate::core::contract::Role;
 use crate::core::resolve::{Form, Unresolved};
+use crate::core::select::Filter;
+use crate::harnesses::claude::events::Event;
 
 /// Discover, inspect, search, and rename Claude Code sessions.
 #[derive(Parser)]
 #[command(name = "agses", disable_version_flag = true, after_help = GUIDE)]
-pub struct Cli {
+struct Cli {
     /// Print the version
     #[arg(long, short = 'v')]
     version: bool,
@@ -115,7 +118,7 @@ struct Target {
 #[derive(Args, Default)]
 struct ProjectArg {
     /// Project path or unique cwd substring
-    #[arg(long, short = 'p')]
+    #[arg(long, short = 'p', allow_hyphen_values = true)]
     project: Option<String>,
 }
 
@@ -143,10 +146,10 @@ impl FormatArg {
 #[derive(Args)]
 struct WindowArgs {
     /// Show the first events
-    #[arg(long, value_name = "count")]
+    #[arg(long, value_name = "count", allow_hyphen_values = true)]
     first: Option<String>,
     /// Show the last events
-    #[arg(long, value_name = "count")]
+    #[arg(long, value_name = "count", allow_hyphen_values = true)]
     last: Option<String>,
 }
 
@@ -170,11 +173,47 @@ impl WindowArgs {
     }
 }
 
+/// `--no-tools` and `--extra`
+#[derive(Args)]
+struct EntryFlags {
+    /// Leave out tool calls
+    #[arg(long = "no-tools", action = ArgAction::SetFalse, overrides_with = "with_tools")]
+    tools: bool,
+    /// Include tool calls, as without `--no-tools`
+    #[arg(long = "tools", hide = true, overrides_with = "tools")]
+    with_tools: bool,
+    /// Include attachment, meta, and system entries
+    #[arg(long, short = 'x')]
+    extra: bool,
+}
+
+impl EntryFlags {
+    /// The events these flags and `role` show, each with its number. Hidden
+    /// events keep their numbers.
+    fn shown<'a>(&self, events: &'a [Event], role: Option<Role>) -> Vec<(usize, &'a Event)> {
+        let filter = Filter {
+            role,
+            tools: self.tools,
+            extra: self.extra,
+        };
+        events
+            .iter()
+            .enumerate()
+            .map(|(index, event)| (index + 1, event))
+            .filter(|(_, event)| filter.shows(event.body.kind()))
+            .collect()
+    }
+}
+
 // ── Running ─────────────────────────────────────────────────────────────
 
-/// Why a command failed: a message for the user, or a failed write
+/// Why a command failed
 pub enum Failure {
+    /// A message for the user, after `Error: `
     Message(String),
+    /// A usage error, already in its words
+    Usage(String),
+    /// A failed write
     Output(io::Error),
 }
 
@@ -199,44 +238,23 @@ impl From<Unresolved> for Failure {
 impl fmt::Display for Failure {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Message(message) => formatter.write_str(message),
-            Self::Output(error) => write!(formatter, "{error}"),
+            Self::Message(message) => write!(formatter, "Error: {message}"),
+            Self::Usage(text) => formatter.write_str(text),
+            Self::Output(error) => write!(formatter, "Error: {error}"),
         }
     }
 }
 
-/// The parsed command line, or the text to print and the exit code when
-/// parsing ends the run
-pub fn parse() -> Result<Cli, (String, bool)> {
-    Cli::try_parse().map_err(|error| match error.kind() {
-        ErrorKind::DisplayHelp | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
-            (error.render().to_string(), true)
+/// Parse the command line and run the command it names
+pub fn run(out: &mut impl Write) -> Result<(), Failure> {
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(error) if error.kind() == ErrorKind::DisplayHelp => {
+            write!(out, "{}", error.render())?;
+            return Ok(());
         }
-        _ => (format!("{}\n", usage_error(&error)), false),
-    })
-}
-
-/// A usage error, in the words the rest of the tool uses where it has them
-fn usage_error(error: &clap::Error) -> String {
-    let invalid = match error.get(ContextKind::InvalidArg) {
-        Some(ContextValue::String(argument)) => Some(argument.as_str()),
-        _ => None,
+        Err(error) => return Err(Failure::Usage(usage_error(&error))),
     };
-    match (error.kind(), invalid) {
-        (ErrorKind::UnknownArgument, Some(argument)) if argument.starts_with('-') => {
-            format!("Error: Unknown option: {argument}")
-        }
-        (ErrorKind::UnknownArgument, Some(_)) => "Error: Too many positional arguments.".to_owned(),
-        (ErrorKind::InvalidValue, Some(argument)) if matches!(error.get(ContextKind::InvalidValue), Some(ContextValue::String(value)) if value.is_empty()) =>
-        {
-            let flag = argument.split(' ').next().unwrap_or(argument);
-            format!("Error: Option {flag} requires a value.")
-        }
-        _ => error.render().to_string().trim_end().to_owned(),
-    }
-}
-
-pub fn run(cli: Cli, out: &mut impl Write) -> Result<(), Failure> {
     if cli.version {
         writeln!(out, "{}", env!("CARGO_PKG_VERSION"))?;
         return Ok(());
@@ -250,6 +268,41 @@ pub fn run(cli: Cli, out: &mut impl Write) -> Result<(), Failure> {
         Some(Command::Search(arguments)) => search::run(&arguments, out),
         Some(Command::Workflows(arguments)) => workflows::run(&arguments, out),
         Some(Command::Rename(arguments)) => rename::run(&arguments, out),
+    }
+}
+
+/// A usage error, in the words the rest of the tool uses where it has them.
+/// An option is named as typed, which clap's message does not keep.
+fn usage_error(error: &clap::Error) -> String {
+    let typed: Vec<String> = env::args().skip(1).collect();
+    let invalid = match error.get(ContextKind::InvalidArg) {
+        Some(ContextValue::String(argument)) => Some(argument.as_str()),
+        _ => None,
+    };
+    match (error.kind(), invalid) {
+        (ErrorKind::UnknownArgument, Some(argument)) if argument.starts_with('-') => {
+            let option = typed
+                .iter()
+                .find(|typed| {
+                    typed.as_str() == argument
+                        || typed
+                            .strip_prefix(argument)
+                            .is_some_and(|rest| rest.starts_with('='))
+                })
+                .map_or(argument, String::as_str);
+            format!("Error: Unknown option: {option}")
+        }
+        (ErrorKind::UnknownArgument, Some(_)) => "Error: Too many positional arguments.".to_owned(),
+        (ErrorKind::InvalidValue, Some(argument)) if matches!(error.get(ContextKind::InvalidValue), Some(ContextValue::String(value)) if value.is_empty()) =>
+        {
+            // Only the last argument can lack its value
+            let option = typed.last().map_or_else(
+                || argument.split(' ').next().unwrap_or(argument),
+                String::as_str,
+            );
+            format!("Error: Option {option} requires a value.")
+        }
+        _ => error.render().to_string().trim_end().to_owned(),
     }
 }
 
@@ -288,7 +341,7 @@ fn unresolved_message(unresolved: &Unresolved) -> String {
             form,
             text,
             matches,
-            across_projects,
+            several_projects,
         } => {
             let form = match form {
                 Form::HexId => "Hex ID",
@@ -298,7 +351,7 @@ fn unresolved_message(unresolved: &Unresolved) -> String {
             let lines: Vec<String> = matches
                 .iter()
                 .map(|session| {
-                    if *across_projects {
+                    if *several_projects {
                         format!(
                             "  {}  {}  {}  {}",
                             session.hex_id, session.id, session.project, session.name

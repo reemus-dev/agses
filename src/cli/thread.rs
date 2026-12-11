@@ -13,7 +13,7 @@ pub struct ThreadArgs {
     #[command(flatten)]
     pub target: Target,
     /// Use this subagent's thread instead (id, prefix, or linked entry ref)
-    #[arg(long, short = 's', value_name = "id|ref")]
+    #[arg(long, short = 's', value_name = "id|ref", allow_hyphen_values = true)]
     pub subagent: Option<String>,
 }
 

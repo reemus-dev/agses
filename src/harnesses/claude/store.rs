@@ -4,7 +4,6 @@ use std::cmp::Reverse;
 use std::collections::HashSet;
 use std::env;
 use std::fs::{self, File};
-use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use indexmap::IndexMap;
@@ -19,7 +18,7 @@ use crate::parallel;
 
 const HEX_ID_LENGTH: usize = 14;
 /// How much of a transcript's end to search for its `continued-in` entry
-const TAIL_BYTES: u64 = 65_536;
+const TAIL_BYTES: u64 = metadata::SCAN_BYTES;
 const FOLDER_NAME_LENGTH: usize = 200;
 
 /// The config directory: `CLAUDE_CONFIG_DIR`, as Claude Code reads it, else
@@ -194,15 +193,16 @@ fn names_folder(cwd: &str, folder: &str) -> bool {
 }
 
 /// Session ID → transcript path, for each `<folder>/<uuid>.jsonl` below
-/// `projects`
+/// `projects`. Folders come in reverse listing order, as Bun's glob walks them,
+/// so a session found in two folders takes the same transcript as in 0.3.
 fn transcripts(projects: &Path) -> IndexMap<String, PathBuf> {
     let mut transcripts = IndexMap::new();
-    for folder in entries(projects) {
-        if !folder.file_type().is_ok_and(|kind| kind.is_dir()) {
-            continue;
-        }
+    let folders: Vec<fs::DirEntry> = entries(projects)
+        .filter(|folder| folder.file_type().is_ok_and(|kind| kind.is_dir()))
+        .collect();
+    for folder in folders.iter().rev() {
         for file in entries(&folder.path()) {
-            if file.file_type().is_ok_and(|kind| kind.is_dir()) {
+            if !file.file_type().is_ok_and(|kind| kind.is_file()) {
                 continue;
             }
             let name = file.file_name();
@@ -253,12 +253,8 @@ fn continuations(transcripts: &IndexMap<String, PathBuf>) -> IndexMap<String, St
 /// The session that a transcript's last `continued-in` entry names
 fn continued_in(transcript: &Path) -> Option<String> {
     let mut file = File::open(transcript).ok()?;
-    let size = file.metadata().ok()?.len();
-    let start = size.saturating_sub(TAIL_BYTES);
-    file.seek(SeekFrom::Start(start)).ok()?;
-    let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes).ok()?;
-    let text = String::from_utf8_lossy(&bytes);
+    let start = file.metadata().ok()?.len().saturating_sub(TAIL_BYTES);
+    let text = metadata::read_text(&mut file, start).ok()?;
     // A cut first line is not JSON
     let line = text
         .split('\n')

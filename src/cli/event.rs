@@ -152,11 +152,13 @@ fn tool_attributes(number: &str, event: &Event, tool: &Tool, call_id: bool) -> S
     ])
 }
 
-/// The outline's rows, each cut to `width` columns
+/// The outline's rows, each cut to `width` columns. Label and prefix lengths
+/// count UTF-16 units, as 0.3 laid them out.
 pub fn outline_rows(numbered: &[(usize, &Event)], width: usize) -> Vec<String> {
+    let units = |text: &str| text.encode_utf16().count();
     let label_width = numbered
         .iter()
-        .map(|(_, event)| row_label(&event.body).chars().count())
+        .map(|(_, event)| units(&row_label(&event.body)))
         .max()
         .unwrap_or(0)
         .clamp(1, MAXIMUM_LABEL_WIDTH);
@@ -174,11 +176,10 @@ pub fn outline_rows(numbered: &[(usize, &Event)], width: usize) -> Vec<String> {
                 .link()
                 .map(|link| format!("@{link} "))
                 .unwrap_or_default();
-            let label = preview(&row_label(&event.body), label_width);
-            let prefix = format!(
-                "{:<number_width$} {label:<label_width$} {link}",
-                format!("#{number}")
-            );
+            let mut label = preview(&row_label(&event.body), label_width);
+            let padding = label_width.saturating_sub(units(&label));
+            label.extend(std::iter::repeat_n(' ', padding));
+            let prefix = format!("{:<number_width$} {label} {link}", format!("#{number}"));
             let text = match &event.body {
                 Body::Tool(tool) if failed(tool) => format!("{} [error]", tool.preview),
                 Body::Tool(tool) => tool.preview.clone(),
@@ -186,7 +187,7 @@ pub fn outline_rows(numbered: &[(usize, &Event)], width: usize) -> Vec<String> {
                 | Body::Compaction { text }
                 | Body::Extra { text, .. } => text.clone(),
             };
-            let room = width.saturating_sub(prefix.chars().count()).max(1);
+            let room = width.saturating_sub(units(&prefix)).max(1);
             format!("{prefix}{}", preview(&text, room))
                 .trim_end()
                 .to_owned()

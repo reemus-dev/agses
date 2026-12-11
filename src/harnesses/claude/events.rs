@@ -132,11 +132,10 @@ pub fn project(entries: &[Entry], thread: &[&Entry], subagents: &[Subagent]) -> 
             .iter()
             .filter_map(|subagent| Some((subagent.tool_use_id.clone()?, subagent.id.clone())))
             .collect(),
-        subagent_ids: subagents
+        addresses: subagents
             .iter()
-            .map(|subagent| subagent.id.clone())
+            .map(|subagent| (subagent.id.clone(), subagent.id.clone()))
             .collect(),
-        subagent_names: HashMap::new(),
         launches_by_task_id: HashMap::new(),
         open: None,
     };
@@ -173,10 +172,10 @@ fn splice_extras<'a>(
     }
 
     let mut ordered = Vec::new();
-    // A repeated uuid can make an entry its own descendant
-    let mut visited = HashSet::new();
     for &thread_entry in thread {
         ordered.push(thread_entry);
+        // A repeated uuid can make an entry its own descendant
+        let mut visited = HashSet::new();
         let mut pending: Vec<usize> = children
             .get(thread_entry.uuid())
             .map(|children| children.iter().rev().copied().collect())
@@ -204,9 +203,9 @@ struct Projection<'a> {
     tools_by_call_id: HashMap<String, usize>,
     /// Spawning call id → subagent id
     spawns: HashMap<String, String>,
-    subagent_ids: HashSet<String>,
-    /// SendMessage may address a subagent by the name its spawning call gave
-    subagent_names: HashMap<String, String>,
+    /// Address → subagent id. SendMessage addresses a subagent by its id, or
+    /// by the name its spawning call gave it, which wins.
+    addresses: HashMap<String, String>,
     launches_by_task_id: HashMap<String, Launch>,
     /// The assistant message still taking text blocks from the same API
     /// message
@@ -249,12 +248,7 @@ impl Projection<'_> {
     }
 
     fn resolve_subagent(&self, address: Option<&str>) -> Option<String> {
-        let address = address?;
-        self.subagent_names.get(address).cloned().or_else(|| {
-            self.subagent_ids
-                .contains(address)
-                .then(|| address.to_owned())
-        })
+        self.addresses.get(address?).cloned()
     }
 
     fn assistant(&mut self, entry: &Entry) {
@@ -297,19 +291,19 @@ impl Projection<'_> {
                     self.tool_call(entry, id.as_deref(), name.as_deref(), input);
                     self.open = None;
                 }
-                Block::Other {
-                    tool_use_id: Some(call_id),
-                    result: Some(result),
+                Block::ServerResult {
+                    call_id,
+                    text,
+                    is_error,
                 } => {
-                    // Server tools return their result in the same message
                     if let Some(tool) = self.tool_mut(call_id) {
                         tool.result = Some(ToolResult {
-                            text: result.text.clone(),
-                            error: result.is_error,
+                            text: text.clone(),
+                            error: *is_error,
                         });
                     }
                 }
-                Block::ToolResult { .. } | Block::Image | Block::Other { .. } => {}
+                Block::ToolResult { .. } | Block::Image | Block::Other => {}
             }
         }
     }
@@ -340,7 +334,7 @@ impl Projection<'_> {
             spawned,
             arguments.and_then(|input| string_argument(input, &["name"])),
         ) {
-            self.subagent_names.insert(alias.to_owned(), spawned);
+            self.addresses.insert(alias.to_owned(), spawned);
         }
         let tool = Tool {
             name: name.to_owned(),
@@ -371,7 +365,7 @@ impl Projection<'_> {
                 ),
                 Block::Text(text) => texts.push(text),
                 Block::Image => texts.push("[image]"),
-                Block::ToolUse { .. } | Block::Other { .. } => {}
+                Block::ToolUse { .. } | Block::ServerResult { .. } | Block::Other => {}
             }
         }
         let text = texts.join("\n");
