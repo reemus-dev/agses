@@ -241,7 +241,7 @@ golden! {
         rename_unknown: ["rename", "nowhere", "Name"];
     }
 
-    pending errors {
+    ported errors {
         unknown_option: ["outline", THREAD, "--bogus"];
         missing_value: ["read", THREAD, "--entry"];
         too_many_positionals: ["outline", THREAD, "extra"];
