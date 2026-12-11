@@ -23,30 +23,6 @@ use serde_json::{Map, Value};
 const LINE_LIMIT: u64 = 64 << 20;
 const BOM: &[u8] = b"\xEF\xBB\xBF";
 
-/// The JSON type of a stored value
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Shape {
-    Null,
-    Bool,
-    Number,
-    String,
-    Array,
-    Object,
-}
-
-impl Shape {
-    fn of(value: &Value) -> Self {
-        match value {
-            Value::Null => Self::Null,
-            Value::Bool(_) => Self::Bool,
-            Value::Number(_) => Self::Number,
-            Value::String(_) => Self::String,
-            Value::Array(_) => Self::Array,
-            Value::Object(_) => Self::Object,
-        }
-    }
-}
-
 /// One stored record that is a JSON object
 pub struct Record(Map<String, Value>);
 
@@ -74,11 +50,6 @@ impl Record {
 pub struct Fields<'a>(&'a Map<String, Value>);
 
 impl<'a> Fields<'a> {
-    /// The JSON type of a field, for a field that may hold more than one
-    pub fn shape(self, key: &str) -> Option<Shape> {
-        self.0.get(key).map(Shape::of)
-    }
-
     pub fn str(self, key: &str) -> Option<&'a str> {
         match self.0.get(key)? {
             Value::String(text) => Some(text),

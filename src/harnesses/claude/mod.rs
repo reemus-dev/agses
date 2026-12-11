@@ -1,17 +1,25 @@
 //! The Claude Code reader: sessions under the config directory, their threads
 //! across compactions and continued transcripts, subagents and workflow runs.
 
+mod entry;
+pub mod events;
 mod metadata;
+pub mod preview;
 pub mod store;
+mod thread;
 
-use std::path::PathBuf;
+use std::io;
+use std::path::{Path, PathBuf};
+
+use events::Event;
 
 use crate::core::contract::{self, SessionRow};
+use crate::json::Record;
 
 pub type Project = contract::Project<Session>;
 
 /// A listed session, with what only Claude Code records
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Session {
     pub row: SessionRow,
     pub first_prompt: Option<String>,
@@ -58,4 +66,102 @@ impl Session {
         });
         transcripts
     }
+}
+
+/// Subagents spawned anywhere in the session or the sessions it continues,
+/// nested ones and workflow agents included. Each keeps one transcript across
+/// every continuation. Workflow agents live under `workflows/<runId>/`.
+pub fn subagents(session: &Session) -> Vec<Subagent> {
+    let mut subagents = Vec::new();
+    for owner in session.transcripts() {
+        let Some(folder) = owner.transcript.parent() else {
+            continue;
+        };
+        let directory = folder.join(&owner.id).join("subagents");
+        for (relative, transcript) in agent_transcripts(&directory) {
+            let Some(id) = transcript
+                .file_name()
+                .and_then(|name| name.to_str())
+                .and_then(|name| name.strip_prefix("agent-"))
+                .and_then(|name| name.strip_suffix(".jsonl"))
+            else {
+                continue;
+            };
+            let meta = std::fs::read(transcript.with_extension("meta.json"))
+                .ok()
+                .and_then(|bytes| Record::parse(&bytes));
+            let field = |key| {
+                meta.as_ref()
+                    .and_then(|meta| meta.fields().str(key))
+                    .map(str::to_owned)
+            };
+            let run_id = match relative.as_slice() {
+                [workflows, run, ..] if workflows == "workflows" => Some(run.clone()),
+                _ => None,
+            };
+            subagents.push(Subagent {
+                id: id.to_owned(),
+                agent_type: field("agentType"),
+                description: field("description"),
+                tool_use_id: field("toolUseId"),
+                run_id,
+                phase: field("workflowPhase"),
+                transcript,
+            });
+        }
+    }
+    subagents
+}
+
+/// Each `agent-*.jsonl` below `directory`, with the directories that lead to
+/// it. A directory's files come in listing order, then its subdirectories,
+/// the last listed first.
+fn agent_transcripts(directory: &Path) -> Vec<(Vec<String>, PathBuf)> {
+    let mut found = Vec::new();
+    let mut pending = vec![(Vec::new(), directory.to_path_buf())];
+    while let Some((relative, directory)) = pending.pop() {
+        for entry in store::entries(&directory) {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                let mut nested = relative.clone();
+                nested.push(name);
+                pending.push((nested, entry.path()));
+            } else if name.starts_with("agent-") && name.ends_with(".jsonl") {
+                found.push((relative.clone(), entry.path()));
+            }
+        }
+    }
+    found
+}
+
+/// Every event on the session's main thread, across compactions and the
+/// transcripts it continues
+pub fn session_events(session: &Session, subagents: &[Subagent]) -> io::Result<Vec<Event>> {
+    let mut transcripts = Vec::new();
+    for earlier in session.transcripts() {
+        transcripts.push((earlier.id, entry::read(&earlier.transcript)?));
+    }
+    let mut entries = thread::join_continued(transcripts);
+    thread::relink_compactions(&mut entries);
+    let thread = thread::main_thread(&entries);
+    Ok(events::project(&entries, &thread, subagents))
+}
+
+/// Every event on a subagent's thread, across compactions. A fork's transcript
+/// opens with a copy of its parent's thread, so the thread starts at the
+/// Agent call that spawned it.
+pub fn subagent_events(subagents: &[Subagent], subagent: &Subagent) -> io::Result<Vec<Event>> {
+    let mut entries = entry::read(&subagent.transcript)?;
+    thread::relink_compactions(&mut entries);
+    let thread = thread::subagent_thread(&entries);
+    let start = subagent.tool_use_id.as_deref().and_then(|call_id| {
+        thread.iter().position(|entry| {
+            entry.kind == entry::Kind::Assistant
+                && entry.blocks.iter().any(|block| {
+                    matches!(block, entry::Block::ToolUse { id: Some(id), .. } if id == call_id)
+                })
+        })
+    });
+    let thread = thread.get(start.unwrap_or(0)..).unwrap_or_default();
+    Ok(events::project(&entries, thread, subagents))
 }

@@ -1,6 +1,7 @@
 //! The command layer: the command tree, one handler per command, and how
 //! entries, errors and listings print.
 
+mod event;
 mod outline;
 mod projects;
 mod read;
@@ -8,6 +9,7 @@ mod rename;
 mod render;
 mod search;
 mod sessions;
+mod thread;
 mod workflows;
 
 use std::fmt;
@@ -134,6 +136,29 @@ enum Format {
 impl FormatArg {
     fn json(&self) -> bool {
         self.format == Format::Json
+    }
+}
+
+/// `--first` and `--last`
+#[derive(Args)]
+struct WindowArgs {
+    /// Show the first events
+    #[arg(long, value_name = "count")]
+    first: Option<String>,
+    /// Show the last events
+    #[arg(long, value_name = "count")]
+    last: Option<String>,
+}
+
+impl WindowArgs {
+    /// The rows kept of `count` rows
+    fn window(&self, count: usize) -> Result<std::ops::Range<usize>, Failure> {
+        if self.first.is_some() && self.last.is_some() {
+            return Err(Failure::new("--first and --last are mutually exclusive."));
+        }
+        let last = self.last.as_deref().map(|last| positive(last, "--last")).transpose()?;
+        let first = self.first.as_deref().map(|first| positive(first, "--first")).transpose()?;
+        Ok(crate::core::select::window(count, first, last))
     }
 }
 

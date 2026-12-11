@@ -38,3 +38,13 @@ pub struct Project<S> {
     pub sessions: Vec<S>,
     pub continued: Vec<S>,
 }
+
+/// What an entry of a thread is, as the flags that select entries see it
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Message(Role),
+    Tool,
+    Compaction,
+    /// An entry that only `--extra` shows
+    Extra,
+}

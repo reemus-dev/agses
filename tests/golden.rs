@@ -113,7 +113,7 @@ golden! {
         sessions_from_project: [] config "cwd" in "delta/sub";
     }
 
-    pending threads {
+    ported threads {
         lookup_hex_id: ["outline", "6ccb21624a5100"];
         lookup_unique_prefix: ["outline", "c0000000"];
         lookup_ambiguous_prefix: ["outline", "a0000000"];
