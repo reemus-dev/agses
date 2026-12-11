@@ -5,6 +5,7 @@ mod entry;
 pub mod events;
 mod metadata;
 pub mod preview;
+pub mod search;
 pub mod store;
 mod thread;
 pub mod workflows;

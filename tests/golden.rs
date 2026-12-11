@@ -209,7 +209,7 @@ golden! {
         workflows_run_ref_without_run: ["workflows", WORKFLOWS, "--run", "1"];
     }
 
-    pending search {
+    ported search {
         search_all: ["search", "Before the compactions", "--all"];
         search_all_json: ["search", "Before the compactions", "--all", "--format", "json"];
         search_project: ["search", "Answer one", "--project", "alpha"];
