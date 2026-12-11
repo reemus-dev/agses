@@ -162,13 +162,15 @@ fn to_millis(timestamp: Timestamp) -> Timestamp {
     Timestamp::from_millisecond(timestamp.as_millisecond()).unwrap_or(timestamp)
 }
 
-/// A file time in whole milliseconds, as 0.3 read it: the nanoseconds as a
-/// float, so a time just short of a millisecond can round up to it
+/// A file time in whole milliseconds, as 0.3 read it: seconds and
+/// nanoseconds added as floats, so a time just short of a millisecond can
+/// round up to it
 fn file_time(time: SystemTime) -> Timestamp {
-    let nanoseconds = time
+    let since = time
         .duration_since(SystemTime::UNIX_EPOCH)
-        .map_or(0.0, |since| since.as_nanos() as f64);
-    Timestamp::from_millisecond((nanoseconds / 1e6) as i64).unwrap_or_default()
+        .unwrap_or_default();
+    let milliseconds = since.as_secs() as f64 * 1000.0 + f64::from(since.subsec_nanos()) / 1e6;
+    Timestamp::from_millisecond(milliseconds as i64).unwrap_or_default()
 }
 
 fn hex_id(id: &str) -> String {
