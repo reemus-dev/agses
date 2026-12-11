@@ -6,7 +6,18 @@ rust-version = "1.100"
 license = "MIT"
 publish = false
 
+# rust.md, section 9, holds the reason for each crate
 [dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+indexmap = "2.14.2"
+jiff = { version = "1.1.1", default-features = false, features = ["std"] }
+memchr = "2.8.4"
+regex = "1.13.2"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+sha2 = "0.11.3"
+terminal_size = "0.4.4"
+unicode-width = "0.2.3"
 
 # rust.md, section 10, holds the reason for each lint
 [lints.rust]
@@ -29,5 +40,3 @@ print_stdout = "deny"
 # An exception states its invariant
 allow_attributes_without_reason = "deny"
 
-[dev-dependencies]
-jiff = { version = "1.1.1", default-features = false, features = ["std"] }

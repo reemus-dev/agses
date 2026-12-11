@@ -1,0 +1,284 @@
+//! The command layer: the command tree, one handler per command, and how
+//! entries, errors and listings print.
+
+mod outline;
+mod projects;
+mod read;
+mod rename;
+mod render;
+mod search;
+mod sessions;
+mod workflows;
+
+use std::fmt;
+use std::io::{self, Write};
+
+use clap::error::{ContextKind, ContextValue, ErrorKind};
+use clap::{Args, Parser, Subcommand, ValueEnum};
+
+use crate::core::resolve::{Form, Unresolved};
+
+/// Discover, inspect, search, and rename Claude Code sessions.
+#[derive(Parser)]
+#[command(name = "agses", disable_version_flag = true, after_help = GUIDE)]
+pub struct Cli {
+    /// Print the version
+    #[arg(long, short = 'v')]
+    version: bool,
+    #[command(subcommand)]
+    command: Option<Command>,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// List projects found in Claude Code session metadata.
+    Projects(projects::Arguments),
+    /// List sessions for a resolved Claude Code project or all projects.
+    Sessions(sessions::Arguments),
+    /// Read messages and tool calls on a session's main thread or a subagent's
+    /// thread.
+    Read(read::Arguments),
+    /// Outline activity on a Claude Code session's main thread or a subagent's
+    /// thread.
+    Outline(outline::Arguments),
+    /// Search user and assistant message text across sessions.
+    Search(search::Arguments),
+    /// List a Claude Code session's workflow runs, or show one run's agents by
+    /// phase.
+    Workflows(workflows::Arguments),
+    /// Rename a Claude Code session, as /rename does.
+    Rename(rename::Arguments),
+}
+
+const GUIDE: &str = "\
+Find sessions:
+  agses projects
+  agses sessions --project /path/to/project
+  agses sessions --all --limit 20
+  agses search \"query\" --project /path/to/project
+  agses search \"query\" --all --context 1
+
+Inspect a session:
+  agses outline SESSION --last 40
+  agses read SESSION --entry 20
+  agses read SESSION --no-tools --tokens 80000
+  agses outline SESSION --subagent SUBAGENT_ID
+  agses read SESSION --subagent SUBAGENT_ID --entry 12
+  agses workflows SESSION
+  agses workflows SESSION --run RUN_ID
+
+Rename a session:
+  agses rename SESSION \"New name\"
+
+Selection rules:
+- SESSION accepts a .jsonl path, UUID or prefix, 14-character Hex ID, or exact
+  name.
+- Projects are recorded session working directories. --project takes an exact
+  path or unique substring. Otherwise the closest project containing the
+  current directory is used.
+- Without --project, SESSION falls back to all projects when the current
+  directory has no project or no match. An ambiguous match across projects
+  lists each candidate with its project. Pick one with --project or its Hex ID.
+- Omit SESSION to use the most recently active session in the resolved project.
+- `agses` alone runs `agses sessions`. `sessions --all` lists every project's
+  sessions, newest activity first. --limit N caps the listing, and --size adds
+  each transcript's size.
+- read, outline and search cover the session's main thread, including history
+  before each compaction.
+- Outline rows that spawn, message, or report back from a subagent show
+  @SUBAGENT_ID. Pass it, a unique prefix, or the row's ref (131) to --subagent
+  on outline and read to use that subagent's thread, numbered with its own
+  refs. `search --subagents` also searches subagent threads. Workflow agents
+  are subagents too.
+- Workflow calls and their task notifications show @wf_RUN_ID. `workflows`
+  lists the session's runs. --run takes a run ID, a unique prefix (wf_
+  optional), or a linked row's ref (40), and shows the run's agents by phase.
+  An all-digit value is always a ref.
+- Outline #N references number every event, including the attachment, meta,
+  and system entries that only --extra shows. Inspect one in full with
+  `read --entry N`.
+- Add --format json for structured output.";
+
+// ── Shared flags ────────────────────────────────────────────────────────
+
+/// The session a command reads
+#[derive(Args)]
+struct Target {
+    /// Session path, UUID/prefix, 14-char Hex ID, or exact name
+    session: Option<String>,
+    #[command(flatten)]
+    project: ProjectArg,
+}
+
+#[derive(Args, Default)]
+struct ProjectArg {
+    /// Project path or unique cwd substring
+    #[arg(long, short = 'p')]
+    project: Option<String>,
+}
+
+#[derive(Args, Default)]
+struct FormatArg {
+    /// Output format
+    #[arg(long, short = 'f', value_enum, default_value_t = Format::Text)]
+    format: Format,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq, ValueEnum)]
+enum Format {
+    #[default]
+    Text,
+    Json,
+}
+
+impl FormatArg {
+    fn json(&self) -> bool {
+        self.format == Format::Json
+    }
+}
+
+// ── Running ─────────────────────────────────────────────────────────────
+
+/// Why a command failed: a message for the user, or a failed write
+pub enum Failure {
+    Message(String),
+    Output(io::Error),
+}
+
+impl Failure {
+    fn new(message: impl Into<String>) -> Self {
+        Self::Message(message.into())
+    }
+}
+
+impl From<io::Error> for Failure {
+    fn from(error: io::Error) -> Self {
+        Self::Output(error)
+    }
+}
+
+impl From<Unresolved> for Failure {
+    fn from(unresolved: Unresolved) -> Self {
+        Self::Message(unresolved_message(&unresolved))
+    }
+}
+
+impl fmt::Display for Failure {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Message(message) => formatter.write_str(message),
+            Self::Output(error) => write!(formatter, "{error}"),
+        }
+    }
+}
+
+/// The parsed command line, or the text to print and the exit code when
+/// parsing ends the run
+pub fn parse() -> Result<Cli, (String, bool)> {
+    Cli::try_parse().map_err(|error| match error.kind() {
+        ErrorKind::DisplayHelp | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
+            (error.render().to_string(), true)
+        }
+        _ => (format!("{}\n", usage_error(&error)), false),
+    })
+}
+
+/// A usage error, in the words the rest of the tool uses where it has them
+fn usage_error(error: &clap::Error) -> String {
+    let invalid = match error.get(ContextKind::InvalidArg) {
+        Some(ContextValue::String(argument)) => Some(argument.as_str()),
+        _ => None,
+    };
+    match (error.kind(), invalid) {
+        (ErrorKind::UnknownArgument, Some(argument)) if argument.starts_with('-') => {
+            format!("Error: Unknown option: {argument}")
+        }
+        (ErrorKind::UnknownArgument, Some(_)) => "Error: Too many positional arguments.".to_owned(),
+        (ErrorKind::InvalidValue, Some(argument)) if matches!(error.get(ContextKind::InvalidValue), Some(ContextValue::String(value)) if value.is_empty()) =>
+        {
+            let flag = argument.split(' ').next().unwrap_or(argument);
+            format!("Error: Option {flag} requires a value.")
+        }
+        _ => error.render().to_string().trim_end().to_owned(),
+    }
+}
+
+pub fn run(cli: Cli, out: &mut impl Write) -> Result<(), Failure> {
+    if cli.version {
+        writeln!(out, "{}", env!("CARGO_PKG_VERSION"))?;
+        return Ok(());
+    }
+    match cli.command {
+        Some(Command::Projects(arguments)) => projects::run(&arguments, out),
+        Some(Command::Sessions(arguments)) => sessions::run(&arguments, out),
+        None => sessions::run(&sessions::Arguments::default(), out),
+        Some(Command::Read(arguments)) => read::run(&arguments, out),
+        Some(Command::Outline(arguments)) => outline::run(&arguments, out),
+        Some(Command::Search(arguments)) => search::run(&arguments, out),
+        Some(Command::Workflows(arguments)) => workflows::run(&arguments, out),
+        Some(Command::Rename(arguments)) => rename::run(&arguments, out),
+    }
+}
+
+/// A count that must be a positive integer
+fn positive(value: &str, option: &str) -> Result<usize, Failure> {
+    let valid = value.bytes().next().is_some_and(|byte| byte != b'0')
+        && value.bytes().all(|byte| byte.is_ascii_digit());
+    value
+        .parse()
+        .ok()
+        .filter(|&count: &usize| valid && count <= MAX_SAFE_INTEGER)
+        .ok_or_else(|| Failure::new(format!("{option} must be a positive integer.")))
+}
+
+/// The largest integer that 0.3 accepted, 2^53 - 1
+const MAX_SAFE_INTEGER: usize = (1 << 53) - 1;
+
+fn unresolved_message(unresolved: &Unresolved) -> String {
+    match unresolved {
+        Unresolved::UnknownProject(query) => format!("Unknown project \"{query}\"."),
+        Unresolved::AmbiguousProject { query, matches } => {
+            let lines: Vec<String> = matches.iter().map(|path| format!("  {path}")).collect();
+            format!("Ambiguous project \"{query}\". Matches:\n{}", lines.join("\n"))
+        }
+        Unresolved::NoProject => "Could not resolve a Claude Code project from the current directory. Use --project <path-or-query>, or run `agses help`.".to_owned(),
+        Unresolved::UnknownPath(path) => format!("No Claude Code session found for \"{path}\"."),
+        Unresolved::OtherProject {
+            id,
+            project,
+            expected,
+        } => format!("Session {id} belongs to {project}, not {expected}."),
+        Unresolved::UnknownSession(text) => {
+            format!("Unknown session ID, prefix, Hex ID, or name \"{text}\".")
+        }
+        Unresolved::AmbiguousSession {
+            form,
+            text,
+            matches,
+            across_projects,
+        } => {
+            let form = match form {
+                Form::HexId => "Hex ID",
+                Form::Name => "name",
+                Form::IdPrefix => "ID prefix",
+            };
+            let lines: Vec<String> = matches
+                .iter()
+                .map(|session| {
+                    if *across_projects {
+                        format!(
+                            "  {}  {}  {}  {}",
+                            session.hex_id, session.id, session.project, session.name
+                        )
+                    } else {
+                        format!("  {}  {}  {}", session.hex_id, session.id, session.name)
+                    }
+                })
+                .collect();
+            format!(
+                "Ambiguous session {form} \"{text}\". Matches:\n{}",
+                lines.join("\n")
+            )
+        }
+    }
+}

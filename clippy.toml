@@ -3,3 +3,16 @@ allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 allow-panic-in-tests = true
 allow-indexing-slicing-in-tests = true
+
+# Only `json` reads stored JSON with serde_json, so every read counts as a
+# checked read
+disallowed-types = [
+  { path = "serde_json::Value", reason = "read store data through json::Fields" },
+  { path = "serde_json::Map", reason = "read store data through json::Fields" },
+]
+disallowed-methods = [
+  { path = "serde_json::from_str", reason = "parse store data with json::Record::parse" },
+  { path = "serde_json::from_slice", reason = "parse store data with json::Record::parse" },
+  { path = "serde_json::from_reader", reason = "parse store data with json::Record::parse" },
+  { path = "serde_json::from_value", reason = "typed decoding rejects a whole record on one bad field" },
+]

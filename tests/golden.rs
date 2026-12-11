@@ -91,7 +91,7 @@ const CONTINUED_AGENT: &str = "a0000000000000003";
 const RUN: &str = "wf_fixture-001";
 
 golden! {
-    pending discovery {
+    ported discovery {
         bare: [];
         projects: ["projects"];
         projects_narrow: ["projects"] columns 50;
