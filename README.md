@@ -47,7 +47,7 @@ Refs skip the tool calls that `--no-tools` hides. Then
 ## Installation
 
 `agses` is a single binary for macOS and Linux, on arm64 or x86_64. On Linux it
-needs glibc 2.35 or later, as in Ubuntu 22.04 and Debian 12.
+needs glibc 2.34 or later, as in Ubuntu 22.04, Debian 12 and Fedora 35.
 
 **Mise**
 
