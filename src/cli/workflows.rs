@@ -137,7 +137,8 @@ fn tokens(tokens: Option<&Number>) -> String {
     } else if tokens < 1_000_000.0 {
         format!("{}k", (tokens / 1000.0).round())
     } else {
-        format!("{:.2}M", tokens / 1_000_000.0)
+        // Round the count, not its float in millions, so a half rounds up
+        format!("{:.2}M", (tokens / 10_000.0).round() / 100.0)
     }
 }
 

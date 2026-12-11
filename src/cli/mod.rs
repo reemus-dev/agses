@@ -12,10 +12,10 @@ mod sessions;
 mod thread;
 mod workflows;
 
+use std::fmt;
 use std::io::{self, Write};
-use std::{env, fmt};
 
-use clap::error::{ContextKind, ContextValue, ErrorKind};
+use clap::error::ErrorKind;
 use clap::{ArgAction, Args, CommandFactory as _, Parser, Subcommand, ValueEnum};
 
 use crate::core::contract::Role;
@@ -218,7 +218,7 @@ impl EntryFlags {
 pub enum Failure {
     /// A message for the user, after `Error: `
     Message(String),
-    /// A usage error, already in its words
+    /// A usage error, in clap's words
     Usage(String),
     /// A failed write
     Output(io::Error),
@@ -260,7 +260,11 @@ pub fn run(out: &mut impl Write) -> Result<(), Failure> {
             write!(out, "{}", error.render())?;
             return Ok(());
         }
-        Err(error) => return Err(Failure::Usage(usage_error(&error))),
+        Err(error) => {
+            return Err(Failure::Usage(
+                error.render().to_string().trim_end().to_owned(),
+            ));
+        }
     };
     if cli.version {
         writeln!(out, "{}", env!("CARGO_PKG_VERSION"))?;
@@ -285,41 +289,6 @@ pub fn run(out: &mut impl Write) -> Result<(), Failure> {
     }
 }
 
-/// A usage error, in the words the rest of the tool uses where it has them.
-/// An option is named as typed, which clap's message does not keep.
-fn usage_error(error: &clap::Error) -> String {
-    let typed: Vec<String> = env::args().skip(1).collect();
-    let invalid = match error.get(ContextKind::InvalidArg) {
-        Some(ContextValue::String(argument)) => Some(argument.as_str()),
-        _ => None,
-    };
-    match (error.kind(), invalid) {
-        (ErrorKind::UnknownArgument, Some(argument)) if argument.starts_with('-') => {
-            let option = typed
-                .iter()
-                .find(|typed| {
-                    typed.as_str() == argument
-                        || typed
-                            .strip_prefix(argument)
-                            .is_some_and(|rest| rest.starts_with('='))
-                })
-                .map_or(argument, String::as_str);
-            format!("Error: Unknown option: {option}")
-        }
-        (ErrorKind::UnknownArgument, Some(_)) => "Error: Too many positional arguments.".to_owned(),
-        (ErrorKind::InvalidValue, Some(argument)) if matches!(error.get(ContextKind::InvalidValue), Some(ContextValue::String(value)) if value.is_empty()) =>
-        {
-            // Only the last argument can lack its value
-            let option = typed.last().map_or_else(
-                || argument.split(' ').next().unwrap_or(argument),
-                String::as_str,
-            );
-            format!("Error: Option {option} requires a value.")
-        }
-        _ => error.render().to_string().trim_end().to_owned(),
-    }
-}
-
 /// A count that must be a positive integer
 fn positive(value: &str, option: &str) -> Result<usize, Failure> {
     let valid = value.bytes().next().is_some_and(|byte| byte != b'0')
@@ -327,12 +296,9 @@ fn positive(value: &str, option: &str) -> Result<usize, Failure> {
     value
         .parse()
         .ok()
-        .filter(|&count: &usize| valid && count <= MAX_SAFE_INTEGER)
+        .filter(|_: &usize| valid)
         .ok_or_else(|| Failure::new(format!("{option} must be a positive integer.")))
 }
-
-/// The largest integer that 0.3 accepted, 2^53 - 1
-const MAX_SAFE_INTEGER: usize = (1 << 53) - 1;
 
 fn unresolved_message(unresolved: &Unresolved) -> String {
     match unresolved {

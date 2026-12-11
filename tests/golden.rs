@@ -1,8 +1,10 @@
 //! Golden cases: the CLI on the fixture sessions in `tests/fixtures`, compared
 //! byte for byte with `tests/expected`, which the published agses 0.3.1
-//! recorded.
+//! recorded. A case that a row of `tests/DIFFERENCES.md` changes holds the
+//! Rust build's output instead.
 //!
-//! - `mise run golden:record` records every case again from 0.3.1.
+//! - `mise run golden:record` records every case again from 0.3.1, those
+//!   cases included.
 //! - `AGSES_GOLDEN_CLI=<path>` checks another CLI, such as 0.3.1 itself,
 //!   against the recordings.
 //! - A `pending` group waits for the port and runs only with

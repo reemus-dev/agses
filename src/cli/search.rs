@@ -6,7 +6,7 @@ use serde::Serialize;
 use super::event::{EventJson, message};
 use super::read::RoleArg;
 use super::render::{SessionJson, SubagentJson, session_frontmatter};
-use super::{Failure, FormatArg, MAX_SAFE_INTEGER, ProjectArg};
+use super::{Failure, FormatArg, ProjectArg};
 use crate::core::contract::Query;
 use crate::core::resolve;
 use crate::harnesses::claude::search::{Hits, search};
@@ -117,9 +117,7 @@ fn context(value: &str) -> Result<usize, Failure> {
     value
         .parse()
         .ok()
-        .filter(|&count: &usize| {
-            value.bytes().all(|byte| byte.is_ascii_digit()) && count <= MAX_SAFE_INTEGER
-        })
+        .filter(|_: &usize| value.bytes().all(|byte| byte.is_ascii_digit()))
         .ok_or_else(|| Failure::new("--context must be a non-negative integer."))
 }
 

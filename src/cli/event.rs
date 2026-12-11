@@ -8,6 +8,7 @@ use serde::Serialize;
 
 use super::render::preview;
 use crate::core::contract::Role;
+use crate::core::output;
 use crate::harnesses::claude::events::{Body, Event, Launch, Tool, ToolResult};
 use crate::json::Json;
 
@@ -152,13 +153,11 @@ fn tool_attributes(number: &str, event: &Event, tool: &Tool, call_id: bool) -> S
     ])
 }
 
-/// The outline's rows, each cut to `width` columns. Label and prefix lengths
-/// count UTF-16 units, as 0.3 laid them out.
+/// The outline's rows, each cut to `width` columns
 pub fn outline_rows(numbered: &[(usize, &Event)], width: usize) -> Vec<String> {
-    let units = |text: &str| text.encode_utf16().count();
     let label_width = numbered
         .iter()
-        .map(|(_, event)| units(&row_label(&event.body)))
+        .map(|(_, event)| output::width(&row_label(&event.body)))
         .max()
         .unwrap_or(0)
         .clamp(1, MAXIMUM_LABEL_WIDTH);
@@ -177,7 +176,7 @@ pub fn outline_rows(numbered: &[(usize, &Event)], width: usize) -> Vec<String> {
                 .map(|link| format!("@{link} "))
                 .unwrap_or_default();
             let mut label = preview(&row_label(&event.body), label_width);
-            let padding = label_width.saturating_sub(units(&label));
+            let padding = label_width.saturating_sub(output::width(&label));
             label.extend(std::iter::repeat_n(' ', padding));
             let prefix = format!("{:<number_width$} {label} {link}", format!("#{number}"));
             let text = match &event.body {
@@ -187,7 +186,7 @@ pub fn outline_rows(numbered: &[(usize, &Event)], width: usize) -> Vec<String> {
                 | Body::Compaction { text }
                 | Body::Extra { text, .. } => text.clone(),
             };
-            let room = width.saturating_sub(units(&prefix)).max(1);
+            let room = width.saturating_sub(output::width(&prefix)).max(1);
             format!("{prefix}{}", preview(&text, room))
                 .trim_end()
                 .to_owned()

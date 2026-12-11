@@ -1,4 +1,10 @@
 $ agses outline a0000000-0000-4000-8000-000000000001 --bogus
 exit 1
---- stderr: 31 bytes
-Error: Unknown option: --bogus
+--- stderr: 167 bytes
+error: unexpected argument '--bogus' found
+
+  tip: to pass '--bogus' as a value, use '-- --bogus'
+
+Usage: agses outline <SESSION>
+
+For more information, try '--help'.

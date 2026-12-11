@@ -135,7 +135,7 @@ pub fn run(arguments: &Arguments, out: &mut impl Write) -> Result<(), Failure> {
 }
 
 /// The most recent events whose text fits the budget, counting a token as four
-/// UTF-16 units of the text `read` prints, rounded up
+/// characters of the text `read` prints, rounded up
 fn within_budget<'a, 'b>(
     events: &'a [(usize, &'b Event)],
     budget: usize,
@@ -143,7 +143,7 @@ fn within_budget<'a, 'b>(
     let mut tokens = 0;
     let mut start = events.len();
     for &(number, event) in events.iter().rev() {
-        let next = compact(number, event).encode_utf16().count().div_ceil(4);
+        let next = compact(number, event).chars().count().div_ceil(4);
         if tokens + next > budget {
             break;
         }

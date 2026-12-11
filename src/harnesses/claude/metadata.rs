@@ -129,7 +129,7 @@ pub(super) fn read_text(file: &mut File, start: u64) -> io::Result<String> {
     Ok(text.strip_prefix('\u{feff}').unwrap_or(&text).to_owned())
 }
 
-/// The first prompt a person wrote, on one line and cut to 200 UTF-16 units,
+/// The first prompt a person wrote, on one line and cut to 200 characters,
 /// else the first slash command's name
 fn first_prompt(head: &str) -> Option<String> {
     let mut command: Option<String> = None;
@@ -166,9 +166,12 @@ fn first_prompt(head: &str) -> Option<String> {
             if GENERATED_PROMPT.is_match(prompt) {
                 continue;
             }
-            return Some(match cut_utf16(prompt, FIRST_PROMPT_LENGTH) {
-                Some(cut) => format!("{}…", cut.trim_end()),
-                None => prompt.to_owned(),
+            let mut chars = prompt.chars();
+            let cut: String = chars.by_ref().take(FIRST_PROMPT_LENGTH).collect();
+            return Some(if chars.next().is_some() {
+                format!("{}…", cut.trim_end())
+            } else {
+                cut
             });
         }
     }
@@ -248,25 +251,6 @@ fn last_string_field(text: &str, key: &str) -> Option<String> {
         .last()
         .filter(|value| !value.is_empty())
         .map(Cow::into_owned)
-}
-
-/// `text` cut to `length` UTF-16 units, or None when it is no longer. A cut
-/// through a surrogate pair keeps U+FFFD in place of its first half.
-fn cut_utf16(text: &str, length: usize) -> Option<String> {
-    let mut cut = String::new();
-    let mut units = 0;
-    for char in text.chars() {
-        let next = units + char.len_utf16();
-        if next > length {
-            if units < length {
-                cut.push(char::REPLACEMENT_CHARACTER);
-            }
-            return Some(cut);
-        }
-        cut.push(char);
-        units = next;
-    }
-    None
 }
 
 /// A transcript's first recorded cwd past the head, which a large first prompt

@@ -11,15 +11,27 @@ port.
 | --------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
 | `agses tokens`                                      | Counts tokens through the Anthropic API    | No such command. Token counting leaves `agses`                                              |
 | `--help`, `help COMMAND`, an unknown command        | citty's usage text                         | clap's help                                                                                 |
-| A bad enum value or a missing required argument     | citty's usage text, exit 1                 | clap's error                                                                                |
+| A usage error, such as an unknown option            | 0.3's `Error:` line or citty's usage text  | clap's error                                                                                |
+| A count above 2^53 − 1, such as `--last`            | An error                                   | Accepted up to 2^64 − 1                                                                     |
 | Shell completions                                   | `agses complete`, from `@bomb.sh/tab`      | `clap_complete`                                                                             |
 | `search --regex` with lookaround or a backreference | JavaScript regular expressions             | An error that says the `regex` crate lacks it                                               |
 | `search --regex` with an invalid pattern            | JavaScript's message                       | The `regex` crate's reason                                                                  |
 | Other patterns in `search --regex`                  | JavaScript's dialect, without the `u` flag | The `regex` crate's, where `\d`, `\w` and `\b` follow Unicode and `\u{…}` names a character |
 
-The CLI is rewritten in the next step, so the port does not copy citty's text.
-Errors that 0.3 writes itself, such as `Error: Unknown option: --bogus`, stay
-the same, with exit code 1.
+The CLI is rewritten in the next step, so the port does not copy 0.3's usage
+errors. Errors that 0.3 writes after parsing, such as
+`Error: --last must be a positive integer.`, stay the same. Every failure
+exits 1.
+
+## Sessions and subagents
+
+| Input                                                                  | 0.3.1                                 | Rust build                                         |
+| ---------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------- |
+| A file time within about 122 ns of the next millisecond                | That millisecond, from float rounding | The millisecond the time falls in                  |
+| Sessions or projects whose last activity falls in the same millisecond | Folder listing order                  | Newest by exact file time, then by session ID      |
+| A session ID in two project folders                                    | The transcript Bun's glob lists first | The transcript written last, then the greater path |
+| A folder whose name starts with `.`                                    | Skipped                               | Read                                               |
+| The order of subagents, such as in `search --children`                 | Folder listing order                  | The order they started                             |
 
 ## Damaged transcripts
 
@@ -37,6 +49,9 @@ the same, with exit code 1.
 
 ## Text
 
-| Input                                                   | 0.3.1                                      | Rust build                                     |
-| ------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------- |
-| A first prompt cut at 200 UTF-16 units through an emoji | JSON holds half the pair, such as `\ud83d` | JSON holds U+FFFD, as text output does in both |
+| Input                                                                | 0.3.1                                             | Rust build                  |
+| -------------------------------------------------------------------- | ------------------------------------------------- | --------------------------- |
+| A first prompt over 200 characters that holds emoji                  | Cut at 200 UTF-16 units, which can split an emoji | Cut at 200 characters       |
+| `read --tokens` on text with emoji                                   | A token is 4 UTF-16 units                         | A token is 4 characters     |
+| An outline label with wide characters                                | Padded by UTF-16 units                            | Padded by display width     |
+| `workflows` tokens in millions that end in a half, such as 2,675,000 | Rounded from the float, so `2.67M`                | Rounded half up, so `2.68M` |

@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::{io, iter};
 
 use events::Event;
+use jiff::Timestamp;
 
 use crate::core::contract::{self, SessionRow};
 use crate::json;
@@ -73,8 +74,9 @@ impl Session {
 }
 
 /// Subagents spawned anywhere in the session or the sessions it continues,
-/// nested ones and workflow agents included. Each keeps one transcript across
-/// every continuation. Workflow agents live under `workflows/<runId>/`.
+/// nested ones and workflow agents included, in the order they started. Each
+/// keeps one transcript across every continuation. Workflow agents live under
+/// `workflows/<runId>/`.
 pub fn subagents(session: &Session) -> Vec<Subagent> {
     let mut subagents = Vec::new();
     for (owner, transcript) in session.transcripts() {
@@ -112,12 +114,21 @@ pub fn subagents(session: &Session) -> Vec<Subagent> {
             });
         }
     }
+    subagents.sort_by_cached_key(|subagent| {
+        let started = started(&subagent.transcript);
+        (started.is_none(), started, subagent.id.clone())
+    });
     subagents
 }
 
+/// When the transcript's first entry was written
+fn started(transcript: &Path) -> Option<Timestamp> {
+    let first = json::records(transcript).ok()?.next()?.ok()?;
+    first.fields().str("timestamp")?.parse().ok()
+}
+
 /// Each `agent-*.jsonl` below `directory`, with the directories that lead to
-/// it. A directory's files come in listing order, then its subdirectories,
-/// the last listed first.
+/// it
 fn agent_transcripts(directory: &Path) -> Vec<(Vec<String>, PathBuf)> {
     let mut found = Vec::new();
     let mut pending = vec![(Vec::new(), directory.to_path_buf())];

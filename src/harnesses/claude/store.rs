@@ -5,9 +5,9 @@ use std::collections::HashSet;
 use std::env;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
 
 use indexmap::IndexMap;
+use indexmap::map::Entry;
 use jiff::Timestamp;
 use sha2::{Digest, Sha256};
 
@@ -98,7 +98,12 @@ pub fn projects() -> Vec<Project> {
     };
 
     let mut newest_first: Vec<&(&str, &Path, Metadata)> = sessions.iter().collect();
-    newest_first.sort_by_key(|(_, _, metadata)| Reverse(metadata.modified));
+    newest_first.sort_by(|(left_id, _, left), (right_id, _, right)| {
+        right
+            .modified
+            .cmp(&left.modified)
+            .then_with(|| left_id.cmp(right_id))
+    });
     let mut projects: IndexMap<&str, Project> = IndexMap::new();
     for (id, transcript, metadata) in newest_first {
         let Some(project) = project_of(id) else {
@@ -129,7 +134,9 @@ pub fn projects() -> Vec<Project> {
                 project: project.to_owned(),
                 name: metadata.name.clone(),
                 created: metadata.created.map(to_millis),
-                last_activity: file_time(metadata.modified),
+                last_activity: to_millis(
+                    Timestamp::try_from(metadata.modified).unwrap_or_default(),
+                ),
                 size: metadata.size,
             },
             first_prompt: metadata.first_prompt.clone(),
@@ -162,17 +169,6 @@ fn to_millis(timestamp: Timestamp) -> Timestamp {
     Timestamp::from_millisecond(timestamp.as_millisecond()).unwrap_or(timestamp)
 }
 
-/// A file time in whole milliseconds, as 0.3 read it: seconds and
-/// nanoseconds added as floats, so a time just short of a millisecond can
-/// round up to it
-fn file_time(time: SystemTime) -> Timestamp {
-    let since = time
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .unwrap_or_default();
-    let milliseconds = since.as_secs() as f64 * 1000.0 + f64::from(since.subsec_nanos()) / 1e6;
-    Timestamp::from_millisecond(milliseconds as i64).unwrap_or_default()
-}
-
 fn hex_id(id: &str) -> String {
     let digest = Sha256::digest(id.as_bytes());
     let mut hex = String::with_capacity(HEX_ID_LENGTH);
@@ -203,14 +199,14 @@ fn names_folder(cwd: &str, folder: &str) -> bool {
 }
 
 /// Session ID → transcript path, for each `<folder>/<uuid>.jsonl` below
-/// `projects`. Folders come in reverse listing order, as Bun's glob walks them,
-/// so a session found in two folders takes the same transcript as in 0.3.
+/// `projects`. A session in two folders takes the transcript written last,
+/// then the greater path.
 fn transcripts(projects: &Path) -> IndexMap<String, PathBuf> {
-    let mut transcripts = IndexMap::new();
-    let folders: Vec<fs::DirEntry> = entries(projects)
-        .filter(|folder| folder.file_type().is_ok_and(|kind| kind.is_dir()))
-        .collect();
-    for folder in folders.iter().rev() {
+    let modified = |path: &Path| fs::metadata(path).and_then(|file| file.modified()).ok();
+    let mut transcripts: IndexMap<String, PathBuf> = IndexMap::new();
+    let folders =
+        entries(projects).filter(|folder| folder.file_type().is_ok_and(|kind| kind.is_dir()));
+    for folder in folders {
         for file in entries(&folder.path()) {
             if !file.file_type().is_ok_and(|kind| kind.is_file()) {
                 continue;
@@ -219,21 +215,31 @@ fn transcripts(projects: &Path) -> IndexMap<String, PathBuf> {
             let Some(id) = name.to_str().and_then(|name| name.strip_suffix(".jsonl")) else {
                 continue;
             };
-            if is_session_id(id) {
-                transcripts.insert(id.to_owned(), file.path());
+            if !is_session_id(id) {
+                continue;
+            }
+            let path = file.path();
+            match transcripts.entry(id.to_owned()) {
+                Entry::Vacant(slot) => {
+                    slot.insert(path);
+                }
+                Entry::Occupied(mut kept) => {
+                    if (modified(&path), &path) > (modified(kept.get()), kept.get()) {
+                        kept.insert(path);
+                    }
+                }
             }
         }
     }
     transcripts
 }
 
-/// The entries of a directory that a glob's `*` matches: all but hidden ones
+/// The entries of a directory, none if it cannot be listed
 pub(super) fn entries(directory: &Path) -> impl Iterator<Item = fs::DirEntry> + use<> {
     fs::read_dir(directory)
         .into_iter()
         .flatten()
         .filter_map(Result::ok)
-        .filter(|entry| !entry.file_name().as_encoded_bytes().starts_with(b"."))
 }
 
 /// A UUID in any case
