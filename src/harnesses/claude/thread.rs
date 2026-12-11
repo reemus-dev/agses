@@ -61,13 +61,17 @@ pub fn join_continued(transcripts: Vec<(&str, Vec<Entry>)>) -> Vec<Entry> {
 }
 
 /// A compaction boundary starts a fresh chain (`parentUuid: null`). Re-parent
-/// each boundary onto the entry written before it, so a thread runs through
-/// every compaction in the order it happened.
+/// each boundary onto the chain entry written before it, so a thread runs
+/// through every compaction in the order it happened.
 pub fn relink_compactions(entries: &mut [Entry]) {
     // Kept per sidechain flag, so a main thread skips inline subagent entries
     let mut latest_main: Option<String> = None;
     let mut latest_sidechain: Option<String> = None;
     for entry in entries {
+        // A thread walks chain entries alone
+        if !entry.kind.is_chain() {
+            continue;
+        }
         let Some(uuid) = &entry.uuid else { continue };
         let latest = if entry.is_sidechain {
             &mut latest_sidechain

@@ -6,7 +6,6 @@ rust-version = "1.100"
 license = "MIT"
 publish = false
 
-# rust.md, section 9, holds the reason for each crate
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }
 clap_complete = "4.6.12"
@@ -23,7 +22,6 @@ sha2 = "0.11.3"
 terminal_size = "0.4.4"
 unicode-width = "0.2.3"
 
-# rust.md, section 10, holds the reason for each lint
 [lints.rust]
 unsafe_code = "forbid"
 

@@ -29,12 +29,6 @@ impl SessionRow {
     }
 }
 
-impl AsRef<Self> for SessionRow {
-    fn as_ref(&self) -> &Self {
-        self
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
     User,
