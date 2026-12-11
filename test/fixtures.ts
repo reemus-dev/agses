@@ -520,9 +520,8 @@ const BETA = "-work-beta";
 
 // ─── A store whose project the tests can run inside ────────────────────────
 
-// The Rust golden tests replace @ROOT@ with the directory of their fixture
-// copy, so a command can start inside the delta project and find it from its
-// cwd. Its path differs by machine, so it stays out of the main store, whose
+// The tests replace @ROOT@ with the directory of their fixture copy, so a
+// command can start inside the delta project and find it from its cwd. Its path differs by machine, so it stays out of the main store, whose
 // listings print every project's path.
 {
   const DELTA = "-sandbox-delta";

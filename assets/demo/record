@@ -58,7 +58,8 @@ find "$config" -type f \( -name '*.jsonl' -o -name '*.json' \) -print0 \
       s/\Q$ENV{REPOS}\E/\/Users\/me/g; s/\Q$ENV{HOME_DIR}\E/\/Users\/me/g;
       s/\Q$ENV{REPOS_ENCODED}\E/-Users-me/g; s/\Q$ENV{HOME_ENCODED}\E/-Users-me/g;
     '
-CLAUDE_CONFIG_DIR="$config" bun src/index.ts rename 875123cc10642b "Homebrew formula publishing" >/dev/null
+cargo build --release --locked --quiet
+CLAUDE_CONFIG_DIR="$config" target/release/agses rename 875123cc10642b "Homebrew formula publishing" >/dev/null
 
 # Mtimes order the sessions and set their idle times
 for i in "${!featured[@]}"; do
@@ -71,7 +72,7 @@ done
 
 magick -size 1200x740 radial-gradient:'#2a1a14'-'#0b0b0b' "$demo/backdrop.png"
 
-docker build --quiet --tag agses-demo-vhs --file assets/demo/Dockerfile assets/demo >/dev/null
+docker build --quiet --tag agses-demo-vhs --file assets/demo/Dockerfile . >/dev/null
 docker run --rm \
   --env HOST_UID="$(id -u)" \
   --env HOST_GID="$(id -g)" \

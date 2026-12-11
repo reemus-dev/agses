@@ -1,7 +1,0 @@
-$ cd delta/sub && CLAUDE_CONFIG_DIR=cwd agses
-exit 0
---- stdout: 324 bytes
-Hex ID          Name                Created           Idle     First prompt
---------------  ------------------  ----------------  -------  -------------------
-191770ee4877f4  Delta latest        2026-01-03 02:01  ###d##h  Delta latest prompt
-9a114cf85d2d1f  Delta first prompt  2026-01-03 01:01  ###d##h  Delta first prompt

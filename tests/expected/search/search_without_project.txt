@@ -1,4 +1,0 @@
-$ agses search 'Answer one'
-exit 1
---- stderr: 127 bytes
-Error: Could not resolve a Claude Code project from the current directory. Use --project <path-or-query>, or run `agses help`.

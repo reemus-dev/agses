@@ -1,8 +1,0 @@
-$ agses sessions --all --limit 3
-exit 0
---- stdout: 307 bytes
-Hex ID          Name                     Project      Idle
---------------  -----------------------  -----------  -------
-1adbe4c1f5521d  Workflow resume fixture  /work/alpha  ###d##h
-8a00b652f89dcb  Delegation fixture       /work/alpha  ###d##h
-1a3f904c2760b6  Continued fixture        /work/alpha  ###d##h

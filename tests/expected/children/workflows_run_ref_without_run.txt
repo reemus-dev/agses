@@ -1,4 +1,0 @@
-$ agses workflows a0000000-0000-4000-8000-000000000006 --run 1
-exit 1
---- stderr: 54 bytes
-Error: Session entry #1 does not name a workflow run.

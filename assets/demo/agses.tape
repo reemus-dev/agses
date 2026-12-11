@@ -19,13 +19,6 @@ Set CursorBlink false
 Env PS1 "\n\[\e[38;2;160;156;150m\]\w\[\e[0m\] \[\e[38;2;252;125;84m\]❯\[\e[0m\] "
 Env PS0 "\n"
 
-Hide
-Type `agses() { bun src/index.ts "$@"; }`
-Enter
-Type "clear"
-Enter
-Show
-
 Type "agses sessions --all --limit 8"
 Sleep 200ms
 Enter

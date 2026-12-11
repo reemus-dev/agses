@@ -1,44 +1,25 @@
-[env]
-_.path = ["{{config_root}}/node_modules/.bin"]
-
 [tools]
+# Runs test/fixtures.ts, which writes the fixture stores
 bun = "1.4.3"
-# oxfmt, oxlint and tsc start through Node shebangs
+# oxfmt starts through a Node shebang
 node = "26.8.1"
+"npm:oxfmt" = "0.73.0"
 rust = { version = "1.100.1", components = "rustfmt,clippy,rust-src" }
-
-# ── Setup ───────────────────────────────────────────────────────────────────
-
-[tasks.install]
-description = "Install the locked dependencies into node_modules"
-run = "bun install --frozen-lockfile"
 
 # ── Checks ──────────────────────────────────────────────────────────────────
 
-# Each task runs its Rust step beside the TypeScript one, until the port deletes
-# the TypeScript
-
 [tasks.check]
-description = "Typecheck, lint, check formatting and test without modifying files"
-depends = ["typecheck", "lint", "format:check", "test"]
+description = "Lint, check formatting and test without modifying files"
+depends = ["lint", "format:check", "test"]
 
-[tasks.typecheck]
-description = "Typecheck the CLI"
-run = "tsc -p tsconfig.json"
-
-# Black-box tests run once, against the release binary
+# The CLI tests run once, against the release binary
 [tasks.test]
-description = "Run the unit tests, and the CLI against the fixture sessions"
-run = [
-  "bun test",
-  "cargo test --locked --bins",
-  # A variable left over from recording must not change what the gate tests
-  "env -u AGSES_GOLDEN_CLI -u AGSES_GOLDEN_RECORD cargo test --locked --release --test '*'",
-]
+description = "Run the unit tests, and the CLI against the fixture stores"
+run = ["cargo test --locked --bins", "cargo test --locked --release --test '*'"]
 
 [tasks.lint]
-description = "Lint the CLI without modifying files"
-run = ["oxlint", "cargo clippy --all-targets --locked -- -D warnings"]
+description = "Lint without modifying files"
+run = "cargo clippy --all-targets --locked -- -D warnings"
 
 [tasks."format:check"]
 description = "Check formatting of repository files without modifying them"
@@ -47,9 +28,8 @@ run = ["oxfmt --check", "cargo fmt --check"]
 # ── Fixes ───────────────────────────────────────────────────────────────────
 
 [tasks.fix]
-description = "Apply oxlint's and clippy's safe fixes, then format repository files"
+description = "Apply clippy's safe fixes, then format repository files"
 run = [
-  "oxlint --fix",
   "cargo clippy --all-targets --locked --fix --allow-dirty --allow-staged",
   { task = "format" },
 ]
@@ -57,38 +37,3 @@ run = [
 [tasks.format]
 description = "Format repository files"
 run = ["oxfmt", "cargo fmt"]
-
-# ── Port to Rust ────────────────────────────────────────────────────────────
-
-# The published 0.3.1 is the oracle until the Rust build matches it
-
-[tasks."golden:record"]
-description = "Record the golden cases in tests/expected from the published agses 0.3.1"
-tools = { "npm:agses-cli" = "0.3.1" }
-env = { AGSES_GOLDEN_RECORD = "1" }
-run = 'AGSES_GOLDEN_CLI="$(mise which agses --tool npm:agses-cli@0.3.1)" cargo test --locked --test golden -- --include-ignored'
-
-[tasks.compare]
-description = "Compare the Rust build with the published agses 0.3.1 on a snapshot of your sessions"
-tools = { "npm:agses-cli" = "0.3.1" }
-run = 'AGSES_COMPARE_A="$(mise which agses --tool npm:agses-cli@0.3.1)" cargo test --locked --release --test compare -- --ignored --nocapture'
-
-# ── Release ─────────────────────────────────────────────────────────────────
-
-# The pushed tag starts release.yml, which publishes to npm and makes the tag's
-# message the GitHub release notes
-[tasks.release]
-description = "Bump the version, commit it, tag it with the release notes, then push to release"
-usage = '''
-arg "<bump>" help="patch, minor, major or an exact version"
-arg "<notes>" help="Markdown file with the release notes"
-'''
-run = '''
-set -eu
-test -s "$usage_notes" || { echo "No release notes in $usage_notes" >&2; exit 1; }
-tag=$(npm version "$usage_bump" -m "Release %s")
-# npm tags with the commit message. --cleanup=whitespace keeps Markdown
-# headings, which git otherwise strips as comments.
-git tag -f -a "$tag" --cleanup=whitespace -F "$usage_notes"
-git push --follow-tags
-'''

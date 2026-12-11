@@ -9,12 +9,6 @@ continuation:
     clean: false
 
 hooks:
-  # Run first, so oxfmt formats whatever --fix produced.
-  - name: oxlint
-    events: ["turn_end"]
-    include: ["**/*.ts"]
-    cmd: mise exec -- oxlint --fix {{files}}
-
   # The flag lets an edit to a file .oxfmtrc.json ignores pass.
   - name: oxfmt
     events: ["turn_end"]
@@ -32,8 +26,7 @@ hooks:
     skip_if_env: [AGENCY_SUBAGENT_ID]
     include:
       - "**/*.ts"
-      - "**/tsconfig.json"
-      - "**/.ox*l*"
+      - "**/.oxfmtrc.json"
       - "**/*.md"
       - "**/*.rs"
       - "Cargo.*"

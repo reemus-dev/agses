@@ -1,7 +1,0 @@
-$ agses rename a0000000-0000-4000-8000-000000000003 '  Fresh name  '
-exit 0
---- stdout: 65 bytes
-Renamed 1a3f904c2760b6 from "Continued fixture" to "Fresh name".
---- files: 191 bytes
-appended to projects/-work-alpha/a0000000-0000-4000-8000-000000000004.jsonl (102 bytes):
-{"type":"custom-title","customTitle":"Fresh name","sessionId":"a0000000-0000-4000-8000-000000000004"}

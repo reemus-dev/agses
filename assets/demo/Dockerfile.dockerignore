@@ -1,0 +1,5 @@
+# The build reads the crate alone
+*
+!Cargo.toml
+!Cargo.lock
+!src/

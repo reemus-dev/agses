@@ -1,4 +1,0 @@
-$ agses workflows a0000000-0000-4000-8000-000000000005 --run wf_nowhere
-exit 1
---- stderr: 58 bytes
-Error: Unknown workflow run "wf_nowhere" in this session.

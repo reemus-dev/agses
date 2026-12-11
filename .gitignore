@@ -6,19 +6,11 @@
 # Local caches, such as the session copies the demo GIF records from
 /.cache/
 
-# Secrets, which Bun loads and which may hold the API key for `agses tokens`
+# Secrets
 .env
 .env.*
 !.env.example
 .auth.json
-
-# npm pack output
-*.tgz
-
-# ── Node ──────
-
-node_modules/
-*.log
 
 # ── mise ──────
 

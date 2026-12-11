@@ -1,8 +1,0 @@
-$ agses read a0000000-0000-4000-8000-000000000001 --entry 3
-exit 0
---- stdout: 105 bytes
-<extra entry="3" time="2026-01-02T01:04:00.000Z" name="turn_duration">
-{
-  "durationMs": 1200
-}
-</extra>

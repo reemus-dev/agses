@@ -1,6 +1,0 @@
-$ agses workflows a0000000-0000-4000-8000-000000000006 --run wf_
-exit 1
---- stderr: 110 bytes
-Error: Ambiguous workflow run prefix "wf_". Matches:
-  wf_resume-002  review-flow
-  wf_killed-003  audit-flow

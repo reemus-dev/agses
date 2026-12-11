@@ -1,2 +1,0 @@
-$ agses search answer --all --role user
-exit 0

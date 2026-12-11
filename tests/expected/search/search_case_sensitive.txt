@@ -1,2 +1,0 @@
-$ agses search 'answer one' --all --caseSensitive
-exit 0

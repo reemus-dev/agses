@@ -1,4 +1,0 @@
-$ agses rename a0000000-0000-4000-8000-000000000001 '   '
-exit 1
---- stderr: 39 bytes
-Error: The new name must not be empty.

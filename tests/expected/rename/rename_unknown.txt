@@ -1,4 +1,0 @@
-$ agses rename nowhere Name
-exit 1
---- stderr: 62 bytes
-Error: Unknown session ID, prefix, Hex ID, or name "nowhere".

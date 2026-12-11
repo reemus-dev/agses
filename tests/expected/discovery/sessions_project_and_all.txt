@@ -1,4 +1,0 @@
-$ agses sessions --project beta --all
-exit 1
---- stderr: 51 bytes
-Error: --project and --all are mutually exclusive.

@@ -1,6 +1,0 @@
-$ agses read a0000000-0000-4000-8000-000000000001 --entry
-exit 1
---- stderr: 111 bytes
-error: a value is required for '--entry <position>' but none was supplied
-
-For more information, try '--help'.

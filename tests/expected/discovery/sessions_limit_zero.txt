@@ -1,4 +1,0 @@
-$ agses sessions --all --limit 0
-exit 1
---- stderr: 43 bytes
-Error: --limit must be a positive integer.

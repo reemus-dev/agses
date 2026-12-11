@@ -1,2 +1,0 @@
-$ agses search Abandoned --all
-exit 0

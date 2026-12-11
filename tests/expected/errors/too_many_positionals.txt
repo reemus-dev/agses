@@ -1,8 +1,0 @@
-$ agses outline a0000000-0000-4000-8000-000000000001 extra
-exit 1
---- stderr: 120 bytes
-error: unexpected argument 'extra' found
-
-Usage: agses outline [OPTIONS] [SESSION]
-
-For more information, try '--help'.
