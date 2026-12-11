@@ -3,6 +3,9 @@
 # Maintainer notes
 /TODO.md
 
+# Release archives and the npm package that scripts/release.sh writes
+/dist/
+
 # Local caches, such as the session copies the demo GIF records from
 /.cache/
 

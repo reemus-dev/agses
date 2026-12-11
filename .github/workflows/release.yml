@@ -1,0 +1,170 @@
+name: Release
+
+# A version tag publishes the GitHub release, the npm package and the Homebrew
+# formula. A manual run builds and checks the archives, writes the formula and
+# the npm package, and publishes nothing.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  build:
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15
+            target: aarch64-apple-darwin
+          - runner: macos-15
+            target: x86_64-apple-darwin
+          # Ubuntu 22.04 sets the glibc floor
+          - runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-22.04-arm
+            target: aarch64-unknown-linux-gnu
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # Release jobs never restore caches, which lower-trust workflows can write
+      - uses: jdx/mise-action@v5.2.2
+        with:
+          version: 2026.10.17
+          cache: false
+
+      - name: Check the tag matches Cargo.toml
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
+            exit 1
+          fi
+
+      - name: Build the release archive
+        run: mise run release:build ${{ matrix.target }}
+
+      # The arm64 runner runs the Intel build through Rosetta
+      - name: Install Rosetta
+        if: matrix.target == 'x86_64-apple-darwin'
+        run: softwareupdate --install-rosetta --agree-to-license
+
+      - name: Check the release archive
+        run: mise run release:check ${{ matrix.target }}
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ matrix.target }}
+          path: dist/release/*
+          if-no-files-found: error
+
+  publish:
+    needs: [verify, build]
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: dist/release
+          merge-multiple: true
+
+      - name: Write checksums
+        working-directory: dist/release
+        run: sha256sum -- * >checksums.txt
+
+      # The style check applies the rules for tap formulae only to files in a
+      # Formula folder
+      - name: Write and check the Homebrew formula
+        run: |
+          mkdir "$RUNNER_TEMP/Formula"
+          scripts/release.sh formula >"$RUNNER_TEMP/Formula/agses.rb"
+          /home/linuxbrew/.linuxbrew/bin/brew style "$RUNNER_TEMP/Formula/agses.rb"
+
+      # mise and gh verify these when they install an archive
+      - uses: actions/attest-build-provenance@v4.2.2
+        if: github.ref_type == 'tag'
+        with:
+          subject-path: dist/release/*.tar.gz
+
+      - name: Publish GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/release/* \
+            --title "$GITHUB_REF_NAME" --notes-from-tag --verify-tag
+
+      - name: Update Homebrew tap
+        if: github.ref_type == 'tag'
+        env:
+          TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+        run: |
+          if [ -z "$TAP_DEPLOY_KEY" ]; then
+            echo "::warning::HOMEBREW_TAP_DEPLOY_KEY is not set, so the tap was not updated"
+            exit 0
+          fi
+          key="$RUNNER_TEMP/tap_key"
+          printf '%s\n' "$TAP_DEPLOY_KEY" >"$key"
+          chmod 600 "$key"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 git@github.com:reemus-dev/homebrew-tap.git "$RUNNER_TEMP/tap"
+          cp "$RUNNER_TEMP/Formula/agses.rb" "$RUNNER_TEMP/tap/Formula/agses.rb"
+          cd "$RUNNER_TEMP/tap"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/agses.rb
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "agses ${GITHUB_REF_NAME#v}"
+          git push
+
+  # npm's trusted publishing authenticates this workflow and adds provenance. A
+  # job of its own reruns without publishing the GitHub release again.
+  npm:
+    needs: publish
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@v5.2.2
+        with:
+          version: 2026.10.17
+          cache: false
+          install_args: node
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: dist/release
+          merge-multiple: true
+
+      - name: Write the npm package
+        run: scripts/release.sh npm
+
+      - name: Publish to npm
+        if: github.ref_type == 'tag'
+        run: npm publish ./dist/npm

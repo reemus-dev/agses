@@ -37,3 +37,21 @@ run = [
 [tasks.format]
 description = "Format repository files"
 run = ["oxfmt", "cargo fmt"]
+
+# ── Release ─────────────────────────────────────────────────────────────────
+
+[tasks."release:build"]
+description = "Build the release archive for this machine, or for a target triple, into dist/release"
+run = "scripts/release.sh build"
+
+[tasks."release:check"]
+description = "Run the release archive for this machine or a target triple, and the npm package on this machine"
+run = "scripts/release.sh check"
+
+[tasks."release:formula"]
+description = "Print the Homebrew formula for the archives in dist/release/checksums.txt"
+run = "scripts/release.sh formula"
+
+[tasks."release:npm"]
+description = "Write the npm package to dist/npm, with a build from each archive in dist/release"
+run = "scripts/release.sh npm"

@@ -46,18 +46,30 @@ Refs skip the tool calls that `--no-tools` hides. Then
 
 ## Installation
 
-`agses` requires [Bun](https://bun.sh/) 1.3.7 or later. It is tested on macOS
-and Linux.
+`agses` is a single binary for macOS and Linux, on arm64 or x86_64. On Linux it
+needs glibc 2.35 or later, as in Ubuntu 22.04 and Debian 12.
+
+**Mise**
 
 ```sh
-bun add -g agses-cli
+mise use -g github:reemus-dev/agses
 ```
 
-Or run it without installing:
+**Homebrew**
 
 ```sh
-bunx agses-cli sessions --all --limit 20
+brew install reemus-dev/tap/agses
 ```
+
+**npm**, which runs the binary through Node.js
+
+```sh
+npm install -g agses-cli
+```
+
+Or download the archive for your platform from
+[GitHub Releases](https://github.com/reemus-dev/agses/releases) and put `agses`
+on your `PATH`.
 
 <details>
 <summary>Shell completion for bash, zsh, fish and PowerShell</summary>
@@ -81,8 +93,10 @@ echo '. ~/agses-completion.ps1' >> $PROFILE
 
 </details>
 
-To uninstall, run `bun remove -g agses-cli` and remove any completion line you
-added.
+Homebrew installs completions for bash, zsh and fish itself.
+
+To uninstall, remove `agses` with the tool that installed it, and remove any
+completion line you added.
 
 ## Quick start
 
@@ -124,12 +138,7 @@ session, or analyzing past sessions. Run `agses --help` first.
   `custom-title` entry to the session's transcript, as `/rename` and the Agent
   SDK's `renameSession` do. A running session shows the new name the next time
   it records its name, or when resumed.
-- Everything runs locally, except `tokens`. It sends its input to Anthropic's
-  token-counting API, or to `ANTHROPIC_BASE_URL` when that is set. It needs
-  `AGSES_ANTHROPIC_API_KEY` or `ANTHROPIC_API_KEY`, in that order. Claude Code
-  can use `ANTHROPIC_API_KEY` in place of your subscription login, so prefer
-  `AGSES_ANTHROPIC_API_KEY`, which leaves Claude Code's login as it is.
-  `read --tokens` estimates locally and needs no key.
+- No command uses the network. `read --tokens` estimates tokens locally.
 
 ## Recommended settings
 
@@ -170,7 +179,6 @@ agses search QUERY [--project PATH_OR_QUERY | --all]
              [--regex] [--case-sensitive]
 agses workflows [SESSION] [--run ID|REF]
 agses rename SESSION NAME
-agses tokens [FILE] [--model opus|sonnet|haiku|ID]
 ```
 
 - `agses` alone runs `agses sessions`.
@@ -179,7 +187,9 @@ agses tokens [FILE] [--model opus|sonnet|haiku|ID]
 - `#N` refs in an outline number every event, including the attachment, meta and
   system entries that only `--extra` shows. A ref is the same with or without
   `--extra`. Pass it to `read --entry N`.
-- `tokens` counts the tokens in a file, or stdin, for a model.
+- `search --regex` takes the
+  [Rust `regex` syntax](https://docs.rs/regex/latest/regex/#syntax), which has
+  no lookaround or backreferences.
 - Run `agses help` or `agses --help` for the guide, and `agses help <command>`
   for every option. `agses --version` prints the installed version.
 
