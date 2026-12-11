@@ -16,7 +16,7 @@ use std::io::{self, Write};
 use std::{env, fmt};
 
 use clap::error::{ContextKind, ContextValue, ErrorKind};
-use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
+use clap::{ArgAction, Args, CommandFactory as _, Parser, Subcommand, ValueEnum};
 
 use crate::core::contract::Role;
 use crate::core::resolve::{Form, Unresolved};
@@ -53,6 +53,8 @@ enum Command {
     Workflows(workflows::Arguments),
     /// Rename a Claude Code session, as /rename does.
     Rename(rename::Arguments),
+    /// Print a shell completion script.
+    Complete { shell: clap_complete::Shell },
 }
 
 const GUIDE: &str = "\
@@ -268,6 +270,13 @@ pub fn run(out: &mut impl Write) -> Result<(), Failure> {
         Some(Command::Search(arguments)) => search::run(&arguments, out),
         Some(Command::Workflows(arguments)) => workflows::run(&arguments, out),
         Some(Command::Rename(arguments)) => rename::run(&arguments, out),
+        Some(Command::Complete { shell }) => {
+            // Into a buffer, since clap_complete panics on a closed pipe
+            let mut script = Vec::new();
+            clap_complete::generate(shell, &mut Cli::command(), "agses", &mut script);
+            out.write_all(&script)?;
+            Ok(())
+        }
     }
 }
 

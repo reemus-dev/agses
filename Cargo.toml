@@ -9,6 +9,7 @@ publish = false
 # rust.md, section 9, holds the reason for each crate
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }
+clap_complete = "4.6.12"
 indexmap = "2.14.2"
 jiff = { version = "1.1.1", default-features = false, features = ["std"] }
 memchr = "2.8.4"
