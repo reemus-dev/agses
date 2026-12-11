@@ -135,15 +135,25 @@ pub fn run(arguments: &Arguments, out: &mut impl Write) -> Result<(), Failure> {
         return Ok(());
     }
 
-    let mut blocks = vec![session_frontmatter(&thread.session, thread.subagent.as_ref())];
-    blocks.extend(selected.iter().map(|&(number, event)| compact(number, event)));
+    let mut blocks = vec![session_frontmatter(
+        &thread.session,
+        thread.subagent.as_ref(),
+    )];
+    blocks.extend(
+        selected
+            .iter()
+            .map(|&(number, event)| compact(number, event)),
+    );
     writeln!(out, "{}", blocks.join("\n\n"))?;
     Ok(())
 }
 
 /// The most recent events whose text fits the budget, counting a token as four
 /// UTF-16 units of the text `read` prints, rounded up
-fn within_budget<'a, 'b>(events: &'a [(usize, &'b Event)], budget: usize) -> &'a [(usize, &'b Event)] {
+fn within_budget<'a, 'b>(
+    events: &'a [(usize, &'b Event)],
+    budget: usize,
+) -> &'a [(usize, &'b Event)] {
     let mut tokens = 0;
     let mut start = events.len();
     for &(number, event) in events.iter().rev() {

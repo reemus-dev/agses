@@ -218,7 +218,7 @@ fn transcripts(projects: &Path) -> IndexMap<String, PathBuf> {
 }
 
 /// The entries of a directory that a glob's `*` matches: all but hidden ones
-pub(super) fn entries(directory: &Path) -> impl Iterator<Item = fs::DirEntry> {
+pub(super) fn entries(directory: &Path) -> impl Iterator<Item = fs::DirEntry> + use<> {
     fs::read_dir(directory)
         .into_iter()
         .flatten()

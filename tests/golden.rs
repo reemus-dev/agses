@@ -170,7 +170,7 @@ golden! {
         read_tokens_json: ["read", NON_ASCII, "--tokens", "30", "--format", "json"];
     }
 
-    pending children {
+    ported children {
         outline_delegation: ["outline", DELEGATION];
         outline_delegation_json: ["outline", DELEGATION, "--format", "json"];
         outline_subagent_by_ref: ["outline", DELEGATION, "--subagent", "2"];

@@ -74,7 +74,10 @@ pub fn message(number: usize, event: &Event, matched: bool) -> String {
         ("entry", Some(&number)),
         ("time", event.timestamp.as_deref()),
         ("subagent", event.body.subagent()),
-        ("workflow", event.body.workflow().map(|launch| launch.run_id.as_str())),
+        (
+            "workflow",
+            event.body.workflow().map(|launch| launch.run_id.as_str()),
+        ),
         ("match", matched.then_some("true")),
     ]);
     block(role_name(*role), &attributes, text)
@@ -93,7 +96,11 @@ pub fn compact(number: usize, event: &Event) -> String {
         ),
         Body::Extra { name, text } => block(
             "extra",
-            &attributes(&[("entry", Some(&number_text)), ("time", time), ("name", Some(name))]),
+            &attributes(&[
+                ("entry", Some(&number_text)),
+                ("time", time),
+                ("name", Some(name)),
+            ]),
             text,
         ),
         Body::Tool(tool) => format!(
@@ -115,7 +122,10 @@ pub fn detail(number: usize, event: &Event) -> String {
         Some(result) => &result.text,
     };
     [
-        format!("<tool {}>", tool_attributes(&number.to_string(), event, tool, true)),
+        format!(
+            "<tool {}>",
+            tool_attributes(&number.to_string(), event, tool, true)
+        ),
         "<input>".to_owned(),
         tool.input.pretty(),
         "</input>".to_owned(),
@@ -134,7 +144,10 @@ fn tool_attributes(number: &str, event: &Event, tool: &Tool, call_id: bool) -> S
         ("name", Some(&tool.name)),
         ("callId", call_id.then_some(tool.call_id.as_str())),
         ("subagent", tool.subagent.as_deref()),
-        ("workflow", tool.workflow.as_ref().map(|launch| launch.run_id.as_str())),
+        (
+            "workflow",
+            tool.workflow.as_ref().map(|launch| launch.run_id.as_str()),
+        ),
         ("error", failed(tool).then_some("true")),
     ])
 }
@@ -147,7 +160,12 @@ pub fn outline_rows(numbered: &[(usize, &Event)], width: usize) -> Vec<String> {
         .max()
         .unwrap_or(0)
         .clamp(1, MAXIMUM_LABEL_WIDTH);
-    let number_width = numbered.last().map_or(0, |(number, _)| *number).to_string().len() + 1;
+    let number_width = numbered
+        .last()
+        .map_or(0, |(number, _)| *number)
+        .to_string()
+        .len()
+        + 1;
     numbered
         .iter()
         .map(|(number, event)| {
@@ -164,12 +182,14 @@ pub fn outline_rows(numbered: &[(usize, &Event)], width: usize) -> Vec<String> {
             let text = match &event.body {
                 Body::Tool(tool) if failed(tool) => format!("{} [error]", tool.preview),
                 Body::Tool(tool) => tool.preview.clone(),
-                Body::Message { text, .. } | Body::Compaction { text } | Body::Extra { text, .. } => {
-                    text.clone()
-                }
+                Body::Message { text, .. }
+                | Body::Compaction { text }
+                | Body::Extra { text, .. } => text.clone(),
             };
             let room = width.saturating_sub(prefix.chars().count()).max(1);
-            format!("{prefix}{}", preview(&text, room)).trim_end().to_owned()
+            format!("{prefix}{}", preview(&text, room))
+                .trim_end()
+                .to_owned()
         })
         .collect()
 }
@@ -293,10 +313,13 @@ impl<'a> EventJson<'a> {
                 preview: &tool.preview,
                 call_id: &tool.call_id,
                 input: &tool.input,
-                result: tool.result.as_ref().map(|ToolResult { text, error }| ResultJson {
-                    text,
-                    error: *error,
-                }),
+                result: tool
+                    .result
+                    .as_ref()
+                    .map(|ToolResult { text, error }| ResultJson {
+                        text,
+                        error: *error,
+                    }),
                 uuid,
                 timestamp,
                 subagent: tool.subagent.as_deref(),

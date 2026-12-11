@@ -74,7 +74,9 @@ pub fn run(arguments: &Arguments, out: &mut impl Write) -> Result<(), Failure> {
 
     let mut lines = Vec::new();
     if omitted_before > 0 {
-        lines.push(format!("… {omitted_before} earlier activity events omitted"));
+        lines.push(format!(
+            "… {omitted_before} earlier activity events omitted"
+        ));
     }
     lines.extend(outline_rows(selected, output_width()));
     if omitted_after > 0 {

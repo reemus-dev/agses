@@ -156,8 +156,16 @@ impl WindowArgs {
         if self.first.is_some() && self.last.is_some() {
             return Err(Failure::new("--first and --last are mutually exclusive."));
         }
-        let last = self.last.as_deref().map(|last| positive(last, "--last")).transpose()?;
-        let first = self.first.as_deref().map(|first| positive(first, "--first")).transpose()?;
+        let last = self
+            .last
+            .as_deref()
+            .map(|last| positive(last, "--last"))
+            .transpose()?;
+        let first = self
+            .first
+            .as_deref()
+            .map(|first| positive(first, "--first"))
+            .transpose()?;
         Ok(crate::core::select::window(count, first, last))
     }
 }

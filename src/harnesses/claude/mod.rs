@@ -7,6 +7,7 @@ mod metadata;
 pub mod preview;
 pub mod store;
 mod thread;
+pub mod workflows;
 
 use std::io;
 use std::path::{Path, PathBuf};

@@ -5,7 +5,7 @@ _.path = ["{{config_root}}/node_modules/.bin"]
 bun = "1.4.3"
 # oxfmt, oxlint and tsc start through Node shebangs
 node = "26.8.1"
-rust = { version = "1.100.1", components = "rustfmt,clippy" }
+rust = { version = "1.100.1", components = "rustfmt,clippy,rust-src" }
 
 # ── Setup ───────────────────────────────────────────────────────────────────
 
