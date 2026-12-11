@@ -1,42 +1,47 @@
 # agses
 
-`agses` is a Bun CLI that finds, outlines, reads and searches persisted Claude
-Code sessions. It publishes its TypeScript source to npm and runs it with Bun
-1.3.7 or later.
+`agses` is a Rust CLI that finds, outlines, reads and searches persisted Claude
+Code sessions.
 
-Read `README.md` for the user contract.
+`README.md` holds the user contract. It still documents 0.3.1, the published
+TypeScript build, so ignore its Bun install and its `tokens` command, which this
+build lacks.
 
 ## Where to work
 
-| Area                         | Responsibility                                              |
-| ---------------------------- | ----------------------------------------------------------- |
-| `src/index.ts`               | Entry, command tree, usage guide and shell completion       |
-| `src/commands/`              | One citty command per file, parsing and output              |
-| `src/modules/discovery.ts`   | Listing sessions and grouping them into projects            |
-| `src/modules/sessions.ts`    | Session and subagent resolution, transcript I/O             |
-| `src/modules/transcripts.ts` | Session metadata and thread selection from transcripts      |
-| `src/modules/events.ts`      | Projecting a thread's entries into numbered events          |
-| `src/modules/previews.ts`    | One-line previews of tool calls                             |
-| `src/modules/workflows.ts`   | Workflow runs from Workflow calls, journals and snapshots   |
-| `src/modules/format.ts`      | Text tables, paths, sizes, dates and durations              |
-| `src/modules/cli.ts`         | Failures, strict argument validation and `--first`/`--last` |
+| Area                    | Responsibility                                                              |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `src/main.rs`           | Entry: the one stdout writer and the exit code                              |
+| `src/cli/`              | The command tree, one handler per command, how entries and errors print     |
+| `src/core/`             | Session rows, project and session matching, entry filters, tables and JSON  |
+| `src/harnesses/claude/` | The Claude Code reader: store, metadata, threads, events, search, workflows |
+| `src/json.rs`           | Stored JSON, read line by line through checked accessors                    |
+| `src/parallel.rs`       | A bounded worker pool over files, with results in input order               |
+| `tests/cli.rs`          | Behaviour tests: the binary on a fresh copy of a fixture store              |
+| `test/fixtures.ts`      | The Bun script that writes the fixture stores in `tests/fixtures`           |
 
 ## Design constraints
 
 - Only `rename` writes to the Claude Code config directory. It appends one
   `custom-title` entry, as the Agent SDK's `renameSession` does. Everything else
-  reads.
+  reads, and the tests fail a command that changes its store.
 - Resolve the config directory from `CLAUDE_CONFIG_DIR`, as Claude Code does,
   and fall back to `~/.claude`.
-- `src/modules/transcripts.ts` derives from the MIT-licensed Claude Agent SDK
-  for Python, adjusted to match what the TypeScript SDK returns. Keep its
-  license notice.
+- `src/harnesses/claude/thread.rs` and `metadata.rs` derive from the
+  MIT-licensed Claude Agent SDK for Python. Keep their license notice.
 - A thread spans every compaction. A session continued in a new transcript reads
   the old transcript first.
 - `#N` refs number every event, extras included, so a ref holds with or without
   `--extra`.
-- Only `tokens` uses the network. It requires `AGSES_ANTHROPIC_API_KEY` or, as a
-  fallback, `ANTHROPIC_API_KEY`.
+- No command uses the network.
+- Stored JSON is untrusted. Only `json` parses it, and the rest reads records
+  through `json::Fields`, where a field of the wrong type reads as absent. A
+  malformed line or a line past the 64 MiB ceiling is skipped. Store data never
+  panics the CLI. `Cargo.toml` and `clippy.toml` hold the lints that enforce
+  this.
+- Every walk over entry links stops at an entry it has seen.
+- All output goes through one buffered writer, and a closed stdout ends the
+  command with success.
 
 ## Development
 
@@ -47,26 +52,28 @@ for commands and tool versions. Run the complete gate with:
 mise run check
 ```
 
-Run from source with `bun src/index.ts <command>`.
+Run from source with `cargo run -- <command>`.
 
-`test/cli.test.ts` runs the CLI against the Claude Code transcripts in
-`tests/fixtures`. Point `CLAUDE_CONFIG_DIR` at that directory to try a command
-on them. `test/fixtures.ts` writes them. Change it rather than the transcripts,
-and run `bun test/fixtures.ts`.
+`tests/cli.rs` runs the binary on a fresh copy of a fixture store, with each
+transcript's mtime set from its latest timestamp. Each store is a config
+directory:
 
-A port to Rust is under way in the same repo: `Cargo.toml`, `src/main.rs` and
-`tests/`. `tests/golden.rs` checks the CLI against what the published 0.3.1
-printed on the fixtures, recorded in `tests/expected`. `mise run compare` sets
-the Rust build against 0.3.1 on your own sessions. `tests/DIFFERENCES.md` lists
-the intended differences.
+- `tests/fixtures`: the main store.
+- `tests/fixtures/cwd`: a project whose recorded cwd lies inside the copy, so a
+  test can run inside it.
+- `tests/fixtures/damage`: damaged and unusual transcripts.
 
-Release with `mise run release patch NOTES` (or `minor`, `major`, an exact
-version), where `NOTES` is a Markdown file of release notes. It sets the version
-in `package.json`, commits, tags with the notes as the message and pushes. The
-tag starts `release.yml`, which publishes to npm and to a GitHub release that
-shows the notes. Do not edit the version or tag by hand.
+Point `CLAUDE_CONFIG_DIR` at a store to try a command on it. `test/fixtures.ts`
+writes the stores. Change it rather than the transcripts, and run
+`bun test/fixtures.ts`.
 
-Write the notes for people who use `agses`, from the changes since the last
+## Release
+
+No release process exists yet. The first Rust release needs binary builds and an
+install path. Until then, 0.3.1 stays the published version, on npm as
+`agses-cli`.
+
+Write release notes for people who use `agses`, from the changes since the last
 release. Open with one sentence on what the release brings. Then list changes
 under `## Breaking changes`, `## Features` and `## Fixes`, leaving out empty
 sections, and end with `## Install`. Follow an earlier release, such as

@@ -325,11 +325,10 @@ Requires [Mise](https://mise.jdx.dev/).
 
 ```sh
 mise install
-mise run install
 mise run check
 ```
 
-Run from source with `bun src/index.ts <command>`. To try a command on the test
+Run from source with `cargo run -- <command>`. To try a command on the test
 fixtures instead of your own sessions, set `CLAUDE_CONFIG_DIR=tests/fixtures`.
 
 ## License
