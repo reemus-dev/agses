@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use std::env;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use indexmap::IndexMap;
 use jiff::Timestamp;
@@ -128,9 +129,7 @@ pub fn projects() -> Vec<Project> {
                 project: project.to_owned(),
                 name: metadata.name.clone(),
                 created: metadata.created.map(to_millis),
-                last_activity: Timestamp::try_from(metadata.modified)
-                    .map(to_millis)
-                    .unwrap_or_default(),
+                last_activity: file_time(metadata.modified),
                 size: metadata.size,
             },
             first_prompt: metadata.first_prompt.clone(),
@@ -161,6 +160,15 @@ pub fn projects() -> Vec<Project> {
 /// Timestamps print with milliseconds, so they compare at that precision too
 fn to_millis(timestamp: Timestamp) -> Timestamp {
     Timestamp::from_millisecond(timestamp.as_millisecond()).unwrap_or(timestamp)
+}
+
+/// A file time in whole milliseconds, as 0.3 read it: the nanoseconds as a
+/// float, so a time just short of a millisecond can round up to it
+fn file_time(time: SystemTime) -> Timestamp {
+    let nanoseconds = time
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0.0, |since| since.as_nanos() as f64);
+    Timestamp::from_millisecond((nanoseconds / 1e6) as i64).unwrap_or_default()
 }
 
 fn hex_id(id: &str) -> String {

@@ -16,7 +16,7 @@ pub struct Arguments {
     #[command(flatten)]
     thread: ThreadArgs,
     /// Message role
-    #[arg(long, short = 'r', value_enum, default_value_t = RoleArg::Both)]
+    #[arg(long, short = 'r', value_enum, default_value_t = RoleArg::Both, allow_hyphen_values = true)]
     role: RoleArg,
     #[command(flatten)]
     entries: EntryFlags,

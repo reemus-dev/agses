@@ -133,14 +133,12 @@ fn tokens(tokens: Option<&Number>) -> String {
         return "-".to_owned();
     };
     if tokens < 1000.0 {
-        return number(tokens);
+        number(tokens)
+    } else if tokens < 1_000_000.0 {
+        format!("{}k", (tokens / 1000.0).round())
+    } else {
+        format!("{:.2}M", tokens / 1_000_000.0)
     }
-    // Rounded half up, as the integer counts that Claude Code writes allow
-    if tokens < 1_000_000.0 {
-        return format!("{}k", (tokens / 1000.0 + 0.5).floor());
-    }
-    let hundredths = (tokens / 10_000.0 + 0.5).floor();
-    format!("{:.2}M", hundredths / 100.0)
 }
 
 /// A number as JavaScript prints it, for the numbers Claude Code writes

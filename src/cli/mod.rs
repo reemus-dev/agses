@@ -25,7 +25,12 @@ use crate::harnesses::claude::events::Event;
 
 /// Discover, inspect, search, and rename Claude Code sessions.
 #[derive(Parser)]
-#[command(name = "agses", disable_version_flag = true, after_help = GUIDE)]
+#[command(
+    name = "agses",
+    disable_version_flag = true,
+    after_help = GUIDE,
+    args_override_self = true
+)]
 struct Cli {
     /// Print the version
     #[arg(long, short = 'v')]
@@ -127,7 +132,7 @@ struct ProjectArg {
 #[derive(Args, Default)]
 struct FormatArg {
     /// Output format
-    #[arg(long, short = 'f', value_enum, default_value_t = Format::Text)]
+    #[arg(long, short = 'f', value_enum, default_value_t = Format::Text, allow_hyphen_values = true)]
     format: Format,
 }
 

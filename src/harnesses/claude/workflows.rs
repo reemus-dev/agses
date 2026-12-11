@@ -58,7 +58,6 @@ pub struct Phase {
     pub agents: Vec<Agent>,
 }
 
-#[derive(Clone)]
 pub struct Agent {
     pub id: String,
     pub label: Option<String>,
@@ -200,23 +199,25 @@ fn read_run(
     subagents: &[&Subagent],
 ) -> Run {
     let snapshot_file = directory.join("workflows").join(format!("{run_id}.json"));
-    let snapshot = snapshot_file.is_file().then(|| {
-        std::fs::read(&snapshot_file)
-            .ok()
-            .and_then(|bytes| Record::parse(&bytes))
-    });
+    let snapshot = snapshot_file
+        .is_file()
+        .then(|| json::read_object(&snapshot_file));
     let snapshot_fields = snapshot
         .as_ref()
         .and_then(|snapshot| snapshot.as_ref().map(Record::fields));
-    let journal: Vec<Record> = json::records(
-        &directory
-            .join("subagents")
-            .join("workflows")
-            .join(&run_id)
-            .join("journal.jsonl"),
-    )
-    .map(|records| records.filter_map(Result::ok).collect())
-    .unwrap_or_default();
+    let journal_file = directory
+        .join("subagents")
+        .join("workflows")
+        .join(&run_id)
+        .join("journal.jsonl");
+    // The records read before any read error
+    let journal: Vec<Record> = if journal_file.is_file() {
+        json::records(&journal_file)
+            .map(|records| records.map_while(Result::ok).collect())
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
 
     let latest = launches.last();
     let current = snapshot_fields.filter(|snapshot| {
@@ -376,19 +377,15 @@ fn agent<'a>(agents: &'a mut IndexMap<String, Agent>, id: &str) -> &'a mut Agent
 
 /// Agents by phase: the script's declared phases first, then any others
 fn group_agents(agents: Vec<Agent>, declared: Vec<Option<String>>) -> Vec<Phase> {
-    let titles: IndexSet<Option<String>> = declared
+    let mut phases: IndexMap<Option<String>, Vec<Agent>> = declared
         .into_iter()
-        .chain(agents.iter().map(|agent| agent.phase.clone()))
+        .map(|title| (title, Vec::new()))
         .collect();
-    titles
+    for agent in agents {
+        phases.entry(agent.phase.clone()).or_default().push(agent);
+    }
+    phases
         .into_iter()
-        .map(|title| Phase {
-            agents: agents
-                .iter()
-                .filter(|agent| agent.phase == title)
-                .cloned()
-                .collect(),
-            title,
-        })
+        .map(|(title, agents)| Phase { title, agents })
         .collect()
 }

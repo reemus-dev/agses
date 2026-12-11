@@ -52,7 +52,7 @@ pub fn duration(milliseconds: Option<f64>) -> String {
     let Some(milliseconds) = milliseconds else {
         return "-".to_owned();
     };
-    let seconds = (milliseconds / 1000.0 + 0.5).floor();
+    let seconds = (milliseconds / 1000.0).round();
     if seconds < 60.0 {
         return format!("{seconds}s");
     }

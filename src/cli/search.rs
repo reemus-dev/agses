@@ -23,7 +23,7 @@ pub struct Arguments {
     #[arg(long, short = 'a')]
     all: bool,
     /// Message role
-    #[arg(long, short = 'r', value_enum, default_value_t = RoleArg::Both)]
+    #[arg(long, short = 'r', value_enum, default_value_t = RoleArg::Both, allow_hyphen_values = true)]
     role: RoleArg,
     /// Adjacent messages on each side
     #[arg(

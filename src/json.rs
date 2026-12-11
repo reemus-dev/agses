@@ -199,28 +199,43 @@ pub fn unquote(inner: &str) -> Option<String> {
 
 /// Each record of a JSONL file, in order. A line that holds no JSON object, or
 /// runs past the ceiling, is damage, and reading goes on after it.
+/// A read error ends the records after it.
 pub fn records(path: &Path) -> io::Result<Records> {
-    Ok(Records(Lines::new(BufReader::new(File::open(path)?))))
+    Ok(Records(Some(Lines::new(BufReader::new(File::open(path)?)))))
 }
 
-pub struct Records(Lines<BufReader<File>>);
+/// The records of a JSONL file, None once reading has ended
+pub struct Records(Option<Lines<BufReader<File>>>);
 
 impl Iterator for Records {
     type Item = io::Result<Record>;
 
     fn next(&mut self) -> Option<Self::Item> {
         loop {
-            match self.0.next_line() {
+            match self.0.as_mut()?.next_line() {
                 Ok(Some(line)) => {
                     if let Some(record) = Record::parse(line) {
                         return Some(Ok(record));
                     }
                 }
-                Ok(None) => return None,
-                Err(error) => return Some(Err(error)),
+                Ok(None) => {
+                    self.0 = None;
+                    return None;
+                }
+                Err(error) => {
+                    self.0 = None;
+                    return Some(Err(error));
+                }
             }
         }
     }
+}
+
+/// A JSON file that holds one object, which may open with a byte order mark.
+/// None when the file is missing, unreadable or not an object.
+pub fn read_object(path: &Path) -> Option<Record> {
+    let bytes = std::fs::read(path).ok()?;
+    Record::parse(bytes.strip_prefix(BOM).unwrap_or(&bytes))
 }
 
 /// Lines read through one reused buffer, with a ceiling on their length

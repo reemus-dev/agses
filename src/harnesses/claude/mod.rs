@@ -17,7 +17,7 @@ use std::{io, iter};
 use events::Event;
 
 use crate::core::contract::{self, SessionRow};
-use crate::json::Record;
+use crate::json;
 
 pub type Project = contract::Project<Session>;
 
@@ -91,9 +91,7 @@ pub fn subagents(session: &Session) -> Vec<Subagent> {
             else {
                 continue;
             };
-            let meta = std::fs::read(transcript.with_extension("meta.json"))
-                .ok()
-                .and_then(|bytes| Record::parse(&bytes));
+            let meta = json::read_object(&transcript.with_extension("meta.json"));
             let field = |key| {
                 meta.as_ref()
                     .and_then(|meta| meta.fields().str(key))
