@@ -234,7 +234,7 @@ golden! {
         search_from_project: ["search", "Delta"] config "cwd" in "delta";
     }
 
-    pending rename {
+    ported rename {
         rename_continued: ["rename", CONTINUED, "  Fresh name  "];
         rename_by_hex_id: ["rename", "caeb0cc2201c53", "Notes du café ☕"];
         rename_empty: ["rename", THREAD, "   "];
