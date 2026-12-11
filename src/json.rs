@@ -19,7 +19,8 @@ use memchr::memmem;
 use serde::{Serialize, Serializer};
 use serde_json::{Map, Value};
 
-/// The longest line read. The longest real line is 13 MB.
+/// The longest line read, without its line break. The longest real line is
+/// 13 MB.
 const LINE_LIMIT: u64 = 64 << 20;
 const BOM: &[u8] = b"\xEF\xBB\xBF";
 
@@ -201,7 +202,8 @@ pub fn unquote(inner: &str) -> Option<String> {
 /// runs past the ceiling, is damage, and reading goes on after it.
 /// A read error ends the records after it.
 pub fn records(path: &Path) -> io::Result<Records> {
-    Ok(Records(Some(Lines::new(BufReader::new(File::open(path)?)))))
+    let reader = BufReader::new(File::open(path)?);
+    Ok(Records(Some(Lines::new(reader, LINE_LIMIT))))
 }
 
 /// The records of a JSONL file, None once reading has ended
@@ -245,14 +247,17 @@ pub fn read_object(path: &Path) -> Option<Record> {
 /// Lines read through one reused buffer, with a ceiling on their length
 struct Lines<R> {
     reader: R,
+    /// The longest line read, without its line break
+    limit: u64,
     line: Vec<u8>,
     at_start: bool,
 }
 
 impl<R: BufRead> Lines<R> {
-    fn new(reader: R) -> Self {
+    fn new(reader: R, limit: u64) -> Self {
         Self {
             reader,
+            limit,
             line: Vec::new(),
             at_start: true,
         }
@@ -262,14 +267,16 @@ impl<R: BufRead> Lines<R> {
     fn next_line(&mut self) -> io::Result<Option<&[u8]>> {
         let (start, end) = loop {
             self.line.clear();
+            // Room for a line at the limit and a `\r\n` line break
+            let most = self.limit + 2;
             let read = (&mut self.reader)
-                .take(LINE_LIMIT + 1)
+                .take(most)
                 .read_until(b'\n', &mut self.line)?;
             if read == 0 {
                 return Ok(None);
             }
             let at_start = std::mem::take(&mut self.at_start);
-            if !self.line.ends_with(b"\n") && read as u64 > LINE_LIMIT {
+            if !self.line.ends_with(b"\n") && read as u64 == most {
                 self.skip_rest_of_line()?;
                 continue;
             }
@@ -284,6 +291,9 @@ impl<R: BufRead> Lines<R> {
                 if end > start && self.line.get(end - 1) == Some(&line_break) {
                     end -= 1;
                 }
+            }
+            if end as u64 > self.limit {
+                continue;
             }
             let line = self.line.get(start..end).unwrap_or_default();
             if !line.iter().all(u8::is_ascii_whitespace) {
@@ -378,4 +388,22 @@ fn escaped_unit(bytes: &[u8], at: usize) -> Option<u16> {
         return None;
     }
     u16::from_str_radix(std::str::from_utf8(hex).ok()?, 16).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Lines;
+
+    #[test]
+    fn lines_past_the_ceiling_are_skipped_and_reading_goes_on() {
+        let input = b"abcdefg\nabcdefgh\nijklmnop\r\nabcdefghi\nabcdefghijklmnop\nqrstuvwx";
+        let mut lines = Lines::new(&input[..], 8);
+        let mut read = Vec::new();
+        while let Some(line) = lines.next_line().unwrap() {
+            read.push(String::from_utf8(line.to_vec()).unwrap());
+        }
+        // One byte under the ceiling, at it with either line break, one byte
+        // over it, far over it, and at it with no newline at the end
+        assert_eq!(read, ["abcdefg", "abcdefgh", "ijklmnop", "qrstuvwx"]);
+    }
 }

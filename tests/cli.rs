@@ -31,11 +31,22 @@ const LARGE_FIRST_ENTRY: &str = "b0000000-0000-4000-8000-000000000004";
 const MOVED_CONTINUING: &str = "b0000000-0000-4000-8000-000000000005";
 const NON_ASCII: &str = "b0000000-0000-4000-8000-000000000006";
 const MOVED: &str = "c0000000-0000-4000-8000-000000000001";
+const FIRST_TIE: &str = "f0000000-0000-4000-8000-000000000001";
+const SECOND_TIE: &str = "f0000000-0000-4000-8000-000000000002";
+const THIRD_TIE: &str = "f0000000-0000-4000-8000-000000000003";
+
+const MALFORMED_LINE: &str = "90000000-0000-4000-8000-000000000001";
+const TRUNCATED: &str = "90000000-0000-4000-8000-000000000002";
+const OPEN_LAST_LINE: &str = "90000000-0000-4000-8000-000000000003";
+const REPEATED_UUID: &str = "90000000-0000-4000-8000-000000000004";
+const LOOP: &str = "90000000-0000-4000-8000-000000000005";
 
 const SPAWNED_AGENT: &str = "a0000000000000005";
 const FORKED_AGENT: &str = "a0000000000000006";
 const WORKFLOW_AGENT: &str = "a0000000000000007";
 const CONTINUED_AGENT: &str = "a0000000000000003";
+/// A fork that started first, though its ID sorts last
+const CONTEXT_FORK_AGENT: &str = "a0000000000000013";
 
 // ─── Discovery ──────────────────────────────────────────────────────────────
 
@@ -52,7 +63,9 @@ fn groups_sessions_into_projects_by_recorded_cwd_newest_first() {
             )
         })
         .collect();
-    assert_eq!(projects, [("/work/alpha", 5), ("/work/beta", 6)]);
+    // Each project's newest session ties with the other's, so their IDs order
+    // the projects
+    assert_eq!(projects, [("/work/beta", 8), ("/work/alpha", 6)]);
 
     let sessions = store.json(&["sessions", "--all"]);
     let sessions: Vec<(&str, &str)> = list(&sessions["sessions"])
@@ -62,6 +75,10 @@ fn groups_sessions_into_projects_by_recorded_cwd_newest_first() {
     assert_eq!(
         sessions,
         [
+            // Tied on their last activity, so ordered by ID across projects
+            (FIRST_TIE, "/work/beta"),
+            (SECOND_TIE, "/work/alpha"),
+            (THIRD_TIE, "/work/beta"),
             (WORKFLOWS, "/work/alpha"),
             (DELEGATION, "/work/alpha"),
             (CONTINUING, "/work/alpha"),
@@ -292,16 +309,17 @@ fn read_tokens_keeps_the_newest_whole_messages_that_fit() {
 // ─── Subagents and workflows ────────────────────────────────────────────────
 
 #[test]
-fn follow_a_spawned_subagent_a_fork_and_a_workflow_run_from_the_parent() {
+fn follow_a_spawned_subagent_two_forks_and_a_workflow_run_from_the_parent() {
     let store = Store::main();
     let parent = outline(&store, &[DELEGATION]);
     let calls: Vec<&Value> = parent
         .iter()
         .filter(|event| event["kind"] == "tool")
         .collect();
-    let [spawn, fork, workflow] = calls.as_slice() else {
-        panic!("Expected three calls, not {calls:?}");
+    let [context_fork, spawn, fork, workflow] = calls.as_slice() else {
+        panic!("Expected four calls, not {calls:?}");
     };
+    assert_eq!(context_fork["subagent"], CONTEXT_FORK_AGENT);
     assert_eq!(spawn["subagent"], SPAWNED_AGENT);
     assert_eq!(fork["subagent"], FORKED_AGENT);
     assert_eq!(workflow["workflow"]["runId"], "wf_fixture-001");
@@ -320,7 +338,17 @@ fn follow_a_spawned_subagent_a_fork_and_a_workflow_run_from_the_parent() {
     );
     assert_eq!(events[0]["ref"], 1);
 
-    // A fork's transcript copies the parent thread before its spawning call
+    // A fork's thread starts at its spawning call, whether its transcript
+    // points to the parent thread or copies it
+    let context_forked = outline(&store, &[DELEGATION, "--subagent", &number(context_fork)]);
+    assert_eq!(
+        steps(&context_forked),
+        [
+            "Agent",
+            "user: Do the context fork task",
+            "assistant: Context fork answer"
+        ]
+    );
     let forked = outline(&store, &[DELEGATION, "--subagent", &number(fork)]);
     assert_eq!(
         steps(&forked),
@@ -389,6 +417,27 @@ fn search_scopes_to_a_project_and_reaches_subagents_on_request() {
 }
 
 #[test]
+fn search_lists_a_sessions_subagent_hits_in_the_order_they_started() {
+    let store = Store::main();
+    let subagents: Vec<Value> = matches(&store, &["answer", "--all", "--subagents"])
+        .into_iter()
+        .filter(|found| found[0] == DELEGATION && !found[1].is_null())
+        .map(|found| found[1].clone())
+        .collect();
+    // The first to start is a fork whose transcript opens with a
+    // `fork-context-ref` record, which has no time
+    assert_eq!(
+        subagents,
+        [
+            CONTEXT_FORK_AGENT,
+            SPAWNED_AGENT,
+            FORKED_AGENT,
+            WORKFLOW_AGENT
+        ]
+    );
+}
+
+#[test]
 fn a_search_hit_reads_back_by_its_entry_number() {
     let store = Store::main();
     let search = store.json(&["search", "final answer", "--all"]);
@@ -426,11 +475,96 @@ fn rename_names_a_continued_session_through_the_transcript_continuing_it() {
 }
 
 #[test]
+fn rename_keeps_a_last_line_that_lacks_its_newline() {
+    let store = Store::copy("damage");
+    let renamed = store.write(&["rename", OPEN_LAST_LINE, "Renamed open line"]);
+    assert_eq!((renamed.code, renamed.stderr.as_str()), (Some(0), ""));
+
+    let outline = store.json(&["outline", OPEN_LAST_LINE]);
+    assert_eq!(outline["session"]["name"], "Renamed open line");
+    assert_eq!(
+        steps(list(&outline["events"])),
+        [
+            "user: Prompt before the open line",
+            "assistant: Answer on the open line"
+        ]
+    );
+}
+
+#[test]
 fn a_refused_rename_writes_nothing() {
     let store = Store::main();
     // The runner fails the test if either changed the store
     assert_eq!(store.run(&["rename", THREAD, "   "]).code, Some(1));
     assert_eq!(store.run(&["rename", "nowhere", "Name"]).code, Some(1));
+}
+
+// ─── Damaged transcripts ────────────────────────────────────────────────────
+
+/// A damaged entry on the thread would cut the thread there: it would start
+/// after that entry. Joining the two sides is left for later.
+#[test]
+fn a_malformed_line_is_skipped_and_reading_goes_on() {
+    let store = Store::copy("damage");
+    assert_eq!(
+        steps(&outline(&store, &[MALFORMED_LINE])),
+        [
+            "user: Before the malformed line",
+            "assistant: Answer before",
+            "user: After the malformed line",
+            "assistant: Answer after",
+        ]
+    );
+}
+
+#[test]
+fn a_field_of_the_wrong_type_reads_as_absent_and_keeps_its_entry() {
+    let store = Store::copy("damage");
+    let events = outline(&store, &[MALFORMED_LINE]);
+    let answer = events
+        .iter()
+        .find(|event| event["preview"] == "Answer after")
+        .unwrap();
+    // Its timestamp is a number
+    assert!(answer["timestamp"].is_null());
+}
+
+#[test]
+fn a_truncated_last_line_is_skipped() {
+    let store = Store::copy("damage");
+    assert_eq!(
+        steps(&outline(&store, &[TRUNCATED])),
+        [
+            "user: Prompt before the cut",
+            "assistant: Answer before the cut"
+        ]
+    );
+}
+
+/// The runner fails a command that hangs
+#[test]
+fn walks_over_entry_links_stop_at_a_repeated_uuid() {
+    let store = Store::copy("damage");
+    // Two entries off the thread share a uuid, and the second names it as its
+    // parent
+    assert_eq!(
+        steps(&outline(&store, &[REPEATED_UUID, "--extra"])),
+        [
+            "user: Hello",
+            "(output_style)",
+            "(output_style)",
+            "assistant: Hi"
+        ]
+    );
+    // An entry repeats an earlier uuid under a later entry, so the walk back
+    // from the last entry loops
+    let looping = steps(&outline(&store, &[LOOP]));
+    assert_eq!(
+        looping.last().map(String::as_str),
+        Some("assistant: Last answer")
+    );
+    store.json(&["read", LOOP]);
+    store.json(&["search", "answer", "--all"]);
 }
 
 // ─── Output ─────────────────────────────────────────────────────────────────
@@ -682,7 +816,7 @@ fn pin_activity_time(path: &Path) {
         .split("\"timestamp\":\"")
         .skip(1)
         .filter_map(|rest| rest.split('"').next())
-        .map(|stamp| stamp.parse::<jiff::Timestamp>().unwrap())
+        .filter_map(|stamp| stamp.parse::<jiff::Timestamp>().ok())
         .max();
     if let Some(latest) = latest {
         let file = fs::File::options().write(true).open(path).unwrap();

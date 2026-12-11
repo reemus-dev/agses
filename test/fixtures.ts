@@ -1,12 +1,17 @@
-// Writes the Claude Code transcripts in tests/fixtures/projects, and a second
-// store in tests/fixtures/cwd/projects
+// Writes the Claude Code transcripts in tests/fixtures/projects, and two more
+// stores in tests/fixtures/cwd/projects and tests/fixtures/damage/projects
 import {mkdirSync, rmSync, writeFileSync} from "node:fs";
 import path from "node:path";
 
 const root = path.join(import.meta.dir, "../tests/fixtures/projects");
 const cwdRoot = path.join(import.meta.dir, "../tests/fixtures/cwd/projects");
-rmSync(root, {recursive: true, force: true});
-rmSync(cwdRoot, {recursive: true, force: true});
+const damageRoot = path.join(
+  import.meta.dir,
+  "../tests/fixtures/damage/projects",
+);
+for (const store of [root, cwdRoot, damageRoot]) {
+  rmSync(store, {recursive: true, force: true});
+}
 
 type Entry = Record<string, unknown>;
 
@@ -365,16 +370,27 @@ const BETA = "-work-beta";
   write(ALPHA, `${newId}.jsonl`, next.entries);
 }
 
-// ─── Alpha: delegation to a subagent, a fork and a workflow ─────────────────
+// ─── Alpha: delegation to a subagent, two forks and a workflow ──────────────
 
+// Each subagent starts at its spawning call. The first has the largest ID, so
+// start order differs from ID order and from folder order.
 {
   const id = sessionUuid("a", 5);
+  const contextForkId = "a0000000000000013";
   const spawnedId = "a0000000000000005";
   const forkId = "a0000000000000006";
   const workflowAgentId = "a0000000000000007";
   const runId = "wf_fixture-001";
   const t = transcript(id, "/work/alpha", "2026-01-02T05:00:00Z");
   t.user("Delegate the work");
+  const contextForkInput = {
+    description: "Context fork task",
+    prompt: "Do the context fork task",
+  };
+  const contextFork = t.assistant("msg_d0", [
+    toolUse("toolu_context_fork", "Agent", contextForkInput),
+  ]);
+  t.result(contextFork, "toolu_context_fork", "Context fork report");
   const spawnInput = {
     description: "Spawned task",
     prompt: "Do the spawned task",
@@ -411,7 +427,55 @@ const BETA = "-work-beta";
       JSON.stringify(fields),
     );
 
-  const spawned = transcript(id, "/work/alpha", "2026-01-02T05:01:00Z", {
+  // A fork's transcript opens with a pointer to the parent thread, a record
+  // with no uuid or time, then a copy of its spawning call
+  const contextForked = transcript(id, "/work/alpha", "2026-01-02T05:01:00Z", {
+    isSidechain: true,
+    agentId: contextForkId,
+  });
+  contextForked.push({
+    type: "fork-context-ref",
+    agentId: contextForkId,
+    parentSessionId: id,
+    parentLastUuid: contextFork.uuid,
+    contextLength: 3,
+  });
+  const copiedContextFork = contextForked.assistant(
+    "msg_d0",
+    [toolUse("toolu_context_fork", "Agent", contextForkInput)],
+    null,
+  );
+  contextForked.node(
+    {
+      type: "user",
+      message: {
+        role: "user",
+        content: [
+          {
+            type: "tool_result",
+            tool_use_id: "toolu_context_fork",
+            content: "Forked",
+          },
+          text("Do the context fork task"),
+        ],
+      },
+    },
+    copiedContextFork.uuid as string,
+  );
+  contextForked.assistant("msg_x1", [text("Context fork answer")]);
+  write(
+    ALPHA,
+    `${id}/subagents/agent-${contextForkId}.jsonl`,
+    contextForked.entries,
+  );
+  meta(contextForkId, {
+    agentType: "fork",
+    isFork: true,
+    description: "Context fork task",
+    toolUseId: "toolu_context_fork",
+  });
+
+  const spawned = transcript(id, "/work/alpha", "2026-01-02T05:03:00Z", {
     isSidechain: true,
     agentId: spawnedId,
   });
@@ -432,8 +496,9 @@ const BETA = "-work-beta";
     toolUseId: "toolu_spawn",
   });
 
-  // A fork's transcript opens with a copy of the parent thread under new uuids
-  const forked = transcript(id, "/work/alpha", "2026-01-02T05:02:00Z", {
+  // An older fork's transcript opens with a copy of the parent thread under
+  // new uuids
+  const forked = transcript(id, "/work/alpha", "2026-01-02T05:05:00Z", {
     isSidechain: true,
     agentId: forkId,
   });
@@ -468,7 +533,7 @@ const BETA = "-work-beta";
   });
 
   const runDir = `subagents/workflows/${runId}`;
-  const worker = transcript(id, "/work/alpha", "2026-01-02T05:03:00Z", {
+  const worker = transcript(id, "/work/alpha", "2026-01-02T05:07:00Z", {
     isSidechain: true,
     agentId: workflowAgentId,
   });
@@ -734,6 +799,101 @@ const BETA = "-work-beta";
       },
     ],
   });
+}
+
+// ─── Alpha and beta: sessions tied on their last activity ───────────────────
+
+// Their transcripts end at one time, the latest of the store, so only their
+// IDs order them, across both projects
+{
+  const ties: Array<[string, string, string]> = [
+    [BETA, "/work/beta", "First tied prompt"],
+    [ALPHA, "/work/alpha", "Second tied prompt"],
+    [BETA, "/work/beta", "Third tied prompt"],
+  ];
+  for (const [index, [project, cwd, prompt]] of ties.entries()) {
+    const id = sessionUuid("f", index + 1);
+    const t = transcript(id, cwd, "2026-01-03T00:00:00Z");
+    t.user(prompt);
+    t.assistant(`msg_t${index + 1}`, [text("Tied answer")]);
+    write(project, `${id}.jsonl`, t.entries);
+  }
+}
+
+// ─── A store of damaged and unusual transcripts ─────────────────────────────
+
+{
+  const DAMAGE = "-work-damage";
+  const lines = (entries: Entry[]) =>
+    entries.map((entry) => JSON.stringify(entry));
+  const writeLines = (file: string, text: string) => {
+    const target = path.join(damageRoot, DAMAGE, file);
+    mkdirSync(path.dirname(target), {recursive: true});
+    writeFileSync(target, text);
+  };
+
+  // A malformed line between two linked entries, and an entry with a
+  // timestamp of the wrong type
+  const malformed = sessionUuid("9", 1);
+  const m = transcript(malformed, "/work/damage", "2026-01-04T01:00:00Z");
+  m.user("Before the malformed line");
+  m.assistant("msg_m1", [text("Answer before")]);
+  const before = lines(m.entries);
+  m.entries.length = 0;
+  m.user("After the malformed line");
+  m.assistant("msg_m2", [text("Answer after")]).timestamp = 1767488400000;
+  writeLines(
+    `${malformed}.jsonl`,
+    [...before, '{"type":"user","message":{"role":', ...lines(m.entries)].join(
+      "\n",
+    ) + "\n",
+  );
+
+  // Cut off in the middle of its last line
+  const truncated = sessionUuid("9", 2);
+  const c = transcript(truncated, "/work/damage", "2026-01-04T02:00:00Z");
+  c.user("Prompt before the cut");
+  c.assistant("msg_c1", [text("Answer before the cut")]);
+  c.user("Prompt cut off");
+  const whole = lines(c.entries);
+  const cut = whole.pop()!;
+  writeLines(
+    `${truncated}.jsonl`,
+    [...whole, cut.slice(0, Math.floor(cut.length / 2))].join("\n"),
+  );
+
+  // A whole last line without its newline
+  const open = sessionUuid("9", 3);
+  const o = transcript(open, "/work/damage", "2026-01-04T03:00:00Z");
+  o.user("Prompt before the open line");
+  o.assistant("msg_o1", [text("Answer on the open line")]);
+  writeLines(`${open}.jsonl`, lines(o.entries).join("\n"));
+
+  // Two entries off the thread share a uuid, and the second names it as its
+  // parent (issue #2)
+  const cycle = sessionUuid("9", 4);
+  const y = transcript(cycle, "/work/damage", "2026-01-04T04:00:00Z");
+  const hello = y.user("Hello");
+  const style = {
+    type: "attachment",
+    attachment: {type: "output_style", style: "plain"},
+  };
+  const repeated = y.node(style);
+  y.node({...style, uuid: undefined}, repeated.uuid as string).uuid =
+    repeated.uuid;
+  y.assistant("msg_y1", [text("Hi")], hello.uuid as string);
+  write(DAMAGE, `${cycle}.jsonl`, y.entries, damageRoot);
+
+  // An entry repeats an earlier uuid under a later entry, so the walk back
+  // from the last entry loops
+  const loop = sessionUuid("9", 5);
+  const l = transcript(loop, "/work/damage", "2026-01-04T05:00:00Z");
+  l.user("Looping prompt");
+  const answer = l.assistant("msg_l1", [text("Looping answer")]);
+  const second = l.user("Second prompt");
+  l.push({...answer, parentUuid: second.uuid});
+  l.assistant("msg_l2", [text("Last answer")], second.uuid as string);
+  write(DAMAGE, `${loop}.jsonl`, l.entries, damageRoot);
 }
 
 console.log(`Wrote fixtures to ${root}`);
