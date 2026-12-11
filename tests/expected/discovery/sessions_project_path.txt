@@ -1,0 +1,10 @@
+$ agses sessions -p /work/alpha
+exit 0
+--- stdout: 637 bytes
+Hex ID          Name                     Created           Idle     First prompt
+--------------  -----------------------  ----------------  -------  -------------------------------
+1adbe4c1f5521d  Workflow resume fixture  2026-01-02 06:01  ###d##h  Run the review workflow
+8a00b652f89dcb  Delegation fixture       2026-01-02 05:01  ###d##h  Delegate the work
+1a3f904c2760b6  Continued fixture        2026-01-02 03:01  ###d##h  Old history prompt
+e066e96fa1f610  Compaction fixture       2026-01-02 02:01  ###d##h  Before the compactions
+6ccb21624a5100  Thread fixture           2026-01-02 01:01  ###d##h  First prompt with a second line

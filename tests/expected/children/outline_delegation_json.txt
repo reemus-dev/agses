@@ -1,0 +1,69 @@
+$ agses outline a0000000-0000-4000-8000-000000000005 --format json
+exit 0
+--- stdout: 1660 bytes
+{
+  "session": {
+    "id": "a0000000-0000-4000-8000-000000000005",
+    "hexId": "8a00b652f89dcb",
+    "project": "/work/alpha",
+    "name": "Delegation fixture",
+    "created": "2026-01-02T05:01:00.000Z",
+    "lastActivity": "2026-01-02T05:08:00.000Z",
+    "size": 3966,
+    "firstPrompt": "Delegate the work",
+    "transcript": "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000005.jsonl",
+    "continues": []
+  },
+  "subagent": null,
+  "omittedBefore": 0,
+  "omittedAfter": 0,
+  "events": [
+    {
+      "ref": 1,
+      "kind": "message",
+      "label": "user",
+      "timestamp": "2026-01-02T05:01:00.000Z",
+      "preview": "Delegate the work"
+    },
+    {
+      "ref": 2,
+      "kind": "tool",
+      "label": "Agent",
+      "timestamp": "2026-01-02T05:02:00.000Z",
+      "preview": "[general-purpose] Spawned task",
+      "error": false,
+      "subagent": "a0000000000000005"
+    },
+    {
+      "ref": 3,
+      "kind": "tool",
+      "label": "Agent",
+      "timestamp": "2026-01-02T05:04:00.000Z",
+      "preview": "Forked task",
+      "error": false,
+      "subagent": "a0000000000000006"
+    },
+    {
+      "ref": 4,
+      "kind": "tool",
+      "label": "Workflow",
+      "timestamp": "2026-01-02T05:06:00.000Z",
+      "preview": "fixture-flow: Fixture run",
+      "error": false,
+      "workflow": {
+        "runId": "wf_fixture-001",
+        "taskId": "wtask0001",
+        "name": "fixture-flow",
+        "summary": "Fixture run",
+        "scriptPath": null
+      }
+    },
+    {
+      "ref": 5,
+      "kind": "message",
+      "label": "assistant",
+      "timestamp": "2026-01-02T05:08:00.000Z",
+      "preview": "All delegated"
+    }
+  ]
+}

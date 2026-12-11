@@ -1,0 +1,42 @@
+$ agses read a0000000-0000-4000-8000-000000000002
+exit 0
+--- stdout: 850 bytes
+---
+hexId: "e066e96fa1f610"
+name: "Compaction fixture"
+created: "2026-01-02T02:01:00.000Z"
+project: "/work/alpha"
+transcript: "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000002.jsonl"
+---
+
+<user entry="1" time="2026-01-02T02:01:00.000Z">
+Before the compactions
+</user>
+
+<assistant entry="2" time="2026-01-02T02:02:00.000Z">
+Answer one
+</assistant>
+
+<compaction entry="4" time="2026-01-02T02:04:00.000Z">
+Summary one
+</compaction>
+
+<user entry="5" time="2026-01-02T02:05:00.000Z">
+Between the compactions
+</user>
+
+<assistant entry="6" time="2026-01-02T02:06:00.000Z">
+Answer two
+</assistant>
+
+<compaction entry="8" time="2026-01-02T02:08:00.000Z">
+Summary two
+</compaction>
+
+<user entry="9" time="2026-01-02T02:09:00.000Z">
+After the compactions
+</user>
+
+<assistant entry="10" time="2026-01-02T02:10:00.000Z">
+Answer three
+</assistant>

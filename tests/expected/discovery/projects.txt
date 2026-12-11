@@ -1,0 +1,7 @@
+$ agses projects
+exit 0
+--- stdout: 253 bytes
+Project      Sessions  Size     First session  Last activity
+-----------  --------  -------  -------------  ----------------
+/work/alpha  5         23.6 KB  2026-01-02     2026-01-02 06:13
+/work/beta   6         84.6 KB  2026-01-01     2026-01-01 07:02

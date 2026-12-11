@@ -1,0 +1,1 @@
+{"taskId":"wtask0002","status":"failed","workflowName":"review-flow","summary":"Review run","scriptPath":"/work/alpha/review.js","error":"Scan failed","totalTokens":1200,"phases":[{"title":"Scan"},{"title":"Fix"}]}

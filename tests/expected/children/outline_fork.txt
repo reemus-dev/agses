@@ -1,0 +1,17 @@
+$ agses outline a0000000-0000-4000-8000-000000000005 --subagent 3
+exit 0
+--- stdout: 414 bytes
+---
+hexId: "8a00b652f89dcb"
+name: "Delegation fixture"
+created: "2026-01-02T05:01:00.000Z"
+project: "/work/alpha"
+transcript: "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000005/subagents/agent-a0000000000000006.jsonl"
+subagent: "a0000000000000006"
+agentType: "fork"
+description: "Forked task"
+---
+
+#1 Agent     @a0000000000000006 Forked task
+#2 user      Do the forked task
+#3 assistant Fork answer

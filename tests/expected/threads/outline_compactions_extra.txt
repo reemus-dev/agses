@@ -1,0 +1,21 @@
+$ agses outline a0000000-0000-4000-8000-000000000002 --extra
+exit 0
+--- stdout: 588 bytes
+---
+hexId: "e066e96fa1f610"
+name: "Compaction fixture"
+created: "2026-01-02T02:01:00.000Z"
+project: "/work/alpha"
+transcript: "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000002.jsonl"
+---
+
+#1  user             Before the compactions
+#2  assistant        Answer one
+#3  compact_boundary Conversation compacted
+#4  compaction       Summary one
+#5  user             Between the compactions
+#6  assistant        Answer two
+#7  compact_boundary Conversation compacted
+#8  compaction       Summary two
+#9  user             After the compactions
+#10 assistant        Answer three

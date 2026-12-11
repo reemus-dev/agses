@@ -1,0 +1,46 @@
+$ agses search 'Spawned answer' --all --subagents --format json
+exit 0
+--- stdout: 1267 bytes
+{
+  "query": "Spawned answer",
+  "role": "both",
+  "context": 0,
+  "regex": false,
+  "caseSensitive": false,
+  "matches": [
+    {
+      "session": {
+        "id": "a0000000-0000-4000-8000-000000000005",
+        "hexId": "8a00b652f89dcb",
+        "project": "/work/alpha",
+        "name": "Delegation fixture",
+        "created": "2026-01-02T05:01:00.000Z",
+        "lastActivity": "2026-01-02T05:08:00.000Z",
+        "size": 3966,
+        "firstPrompt": "Delegate the work",
+        "transcript": "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000005.jsonl",
+        "continues": []
+      },
+      "subagent": {
+        "id": "a0000000000000005",
+        "agentType": "general-purpose",
+        "description": "Spawned task",
+        "toolUseId": "toolu_spawn",
+        "runId": null,
+        "phase": null,
+        "transcript": "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000005/subagents/agent-a0000000000000005.jsonl"
+      },
+      "messages": [
+        {
+          "ref": 4,
+          "kind": "message",
+          "role": "assistant",
+          "text": "Spawned answer",
+          "uuid": "e0000000-0000-4000-8000-000000000060",
+          "timestamp": "2026-01-02T05:07:00.000Z",
+          "match": true
+        }
+      ]
+    }
+  ]
+}

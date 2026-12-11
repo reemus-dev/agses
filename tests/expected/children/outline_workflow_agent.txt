@@ -1,0 +1,18 @@
+$ agses outline a0000000-0000-4000-8000-000000000005 --subagent a0000000000000007
+exit 0
+--- stdout: 449 bytes
+---
+hexId: "8a00b652f89dcb"
+name: "Delegation fixture"
+created: "2026-01-02T05:01:00.000Z"
+project: "/work/alpha"
+transcript: "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000005/subagents/workflows/wf_fixture-001/agent-a0000000000000007.jsonl"
+subagent: "a0000000000000007"
+agentType: "researcher"
+description: null
+workflow: "wf_fixture-001"
+phase: "Research"
+---
+
+#1 user      Research the fixture
+#2 assistant Workflow agent answer

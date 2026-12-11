@@ -1,0 +1,82 @@
+$ agses workflows a0000000-0000-4000-8000-000000000006 --run resume --format json
+exit 0
+--- stdout: 1924 bytes
+{
+  "session": {
+    "id": "a0000000-0000-4000-8000-000000000006",
+    "hexId": "1adbe4c1f5521d",
+    "project": "/work/alpha",
+    "name": "Workflow resume fixture",
+    "created": "2026-01-02T06:01:00.000Z",
+    "lastActivity": "2026-01-02T06:13:00.000Z",
+    "size": 6365,
+    "firstPrompt": "Run the review workflow",
+    "transcript": "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000006.jsonl",
+    "continues": []
+  },
+  "run": {
+    "runId": "wf_resume-002",
+    "name": "review-flow",
+    "summary": "Review run",
+    "status": "completed",
+    "launches": [
+      {
+        "ref": 2,
+        "taskId": "wtask0002",
+        "notice": {
+          "ref": 3,
+          "status": "failed"
+        }
+      },
+      {
+        "ref": 5,
+        "taskId": "wtask0003",
+        "notice": {
+          "ref": 6,
+          "status": "completed"
+        }
+      }
+    ],
+    "scriptPath": "/work/alpha/review.js",
+    "snapshot": "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000006/workflows/wf_resume-002.json",
+    "error": null,
+    "result": null,
+    "tokens": null,
+    "toolCalls": null,
+    "duration": null,
+    "phases": [
+      {
+        "title": "Scan",
+        "agents": [
+          {
+            "id": "a0000000000000008",
+            "label": "Scan the code",
+            "phase": "Scan",
+            "model": null,
+            "state": "done",
+            "tokens": null,
+            "toolCalls": null,
+            "duration": null,
+            "result": "Scanned"
+          }
+        ]
+      },
+      {
+        "title": "Fix",
+        "agents": [
+          {
+            "id": "a0000000000000009",
+            "label": "Fix the findings",
+            "phase": "Fix",
+            "model": null,
+            "state": "done",
+            "tokens": null,
+            "toolCalls": null,
+            "duration": null,
+            "result": "Fixed"
+          }
+        ]
+      }
+    ]
+  }
+}

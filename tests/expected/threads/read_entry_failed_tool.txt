@@ -1,0 +1,13 @@
+$ agses read a0000000-0000-4000-8000-000000000001 --entry 6
+exit 0
+--- stdout: 195 bytes
+<tool entry="6" time="2026-01-02T01:12:00.000Z" name="Bash" callId="toolu_bash" error="true">
+<input>
+{
+  "command": "make build"
+}
+</input>
+<result>
+Command failed: make build
+</result>
+</tool>

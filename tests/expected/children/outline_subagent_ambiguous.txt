@@ -1,0 +1,7 @@
+$ agses outline a0000000-0000-4000-8000-000000000005 --subagent a00000000000000
+exit 1
+--- stderr: 153 bytes
+Error: Ambiguous subagent ID prefix "a00000000000000". Matches:
+  a0000000000000005  Spawned task
+  a0000000000000006  Forked task
+  a0000000000000007  

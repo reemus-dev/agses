@@ -1,0 +1,4 @@
+$ agses outline a0000000-0000-4000-8000-000000000001 --first 0
+exit 1
+--- stderr: 43 bytes
+Error: --first must be a positive integer.

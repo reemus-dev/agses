@@ -1,0 +1,13 @@
+$ cd delta/sub && CLAUDE_CONFIG_DIR=cwd agses outline
+exit 0
+--- stdout: 272 bytes
+---
+hexId: "191770ee4877f4"
+name: "Delta latest"
+created: "2026-01-03T02:01:00.000Z"
+project: "[ROOT]/delta"
+transcript: "[ROOT]/cwd/projects/-sandbox-delta/d0000000-0000-4000-8000-000000000002.jsonl"
+---
+
+#1 user      Delta latest prompt
+#2 assistant Delta latest answer

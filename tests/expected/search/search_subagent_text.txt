@@ -1,0 +1,2 @@
+$ agses search 'Spawned answer' --all
+exit 0

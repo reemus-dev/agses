@@ -1,0 +1,25 @@
+$ agses workflows a0000000-0000-4000-8000-000000000006 --run wf_killed
+exit 0
+--- stdout: 913 bytes
+---
+run: "wf_killed-003"
+name: "audit-flow"
+status: "killed"
+error: null
+launches: "#7"
+tokens: "3k"
+duration: "1m05s"
+hexId: "1adbe4c1f5521d"
+sessionName: "Workflow resume fixture"
+project: "/work/alpha"
+summary: "Audit run"
+script: "/work/alpha/audit.js"
+snapshot: "~/projects/-work-alpha/a0000000-0000-4000-8000-000000000006/workflows/wf_killed-003.json"
+---
+
+Phase    Agent               Label               Model              State    Tokens  Tools  Duration  Result
+-------  ------------------  ------------------  -----------------  -------  ------  -----  --------  --------
+Audit    @a0000000000000012  Reuse the baseline  -                  cached   -       -      -         Baseline
+         @a0000000000000010  Audit the code      claude-sonnet-4-5  done     2k      5      40s       -
+Report   @a0000000000000011  Write the report    -                  stopped  1k      -      -         -
+Publish  -

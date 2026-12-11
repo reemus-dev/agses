@@ -26,9 +26,15 @@ depends = ["typecheck", "lint", "format:check", "test"]
 description = "Typecheck the CLI"
 run = "tsc -p tsconfig.json"
 
+# Black-box tests run once, against the release binary
 [tasks.test]
-description = "Run the CLI against the fixture sessions, and the unit tests"
-run = ["bun test", "cargo test --locked --bins"]
+description = "Run the unit tests, and the CLI against the fixture sessions"
+run = [
+  "bun test",
+  "cargo test --locked --bins",
+  # A variable left over from recording must not change what the gate tests
+  "env -u AGSES_GOLDEN_CLI -u AGSES_GOLDEN_RECORD cargo test --locked --release --test '*'",
+]
 
 [tasks.lint]
 description = "Lint the CLI without modifying files"
@@ -51,6 +57,21 @@ run = [
 [tasks.format]
 description = "Format repository files"
 run = ["oxfmt", "cargo fmt"]
+
+# ── Port to Rust ────────────────────────────────────────────────────────────
+
+# The published 0.3.1 is the oracle until the Rust build matches it
+
+[tasks."golden:record"]
+description = "Record the golden cases in tests/expected from the published agses 0.3.1"
+tools = { "npm:agses-cli" = "0.3.1" }
+env = { AGSES_GOLDEN_RECORD = "1" }
+run = 'AGSES_GOLDEN_CLI="$(mise which agses --tool npm:agses-cli@0.3.1)" cargo test --locked --test golden -- --include-ignored'
+
+[tasks.compare]
+description = "Compare the Rust build with the published agses 0.3.1 on a snapshot of your sessions"
+tools = { "npm:agses-cli" = "0.3.1" }
+run = 'AGSES_COMPARE_A="$(mise which agses --tool npm:agses-cli@0.3.1)" cargo test --locked --release --test compare -- --ignored --nocapture'
 
 # ── Release ─────────────────────────────────────────────────────────────────
 

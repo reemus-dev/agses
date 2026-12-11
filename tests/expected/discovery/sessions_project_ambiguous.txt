@@ -1,0 +1,6 @@
+$ agses sessions -p work
+exit 1
+--- stderr: 69 bytes
+Error: Ambiguous project "work". Matches:
+  /work/alpha
+  /work/beta

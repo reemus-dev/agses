@@ -18,6 +18,7 @@ const LARGE_FIRST_ENTRY = "b0000000-0000-4000-8000-000000000004";
 const MOVED = "c0000000-0000-4000-8000-000000000001";
 const MOVED_CONTINUING = "b0000000-0000-4000-8000-000000000005";
 const NON_ASCII = "b0000000-0000-4000-8000-000000000006";
+const RESUMED_WORKFLOW = "a0000000-0000-4000-8000-000000000006";
 
 const SPAWNED_AGENT = "a0000000000000005";
 const FORKED_AGENT = "a0000000000000006";
@@ -131,12 +132,13 @@ describe("discovery", () => {
       projects: Array<{project: string; sessions: number}>;
     }>("projects");
     expect(projects.map(({project, sessions}) => [project, sessions])).toEqual([
-      ["/work/alpha", 4],
+      ["/work/alpha", 5],
       ["/work/beta", 6],
     ]);
 
     const {sessions} = await json<{sessions: Session[]}>("sessions", "--all");
     expect(sessions.map(({id, project}) => [id, project])).toEqual([
+      [RESUMED_WORKFLOW, "/work/alpha"],
       [DELEGATION, "/work/alpha"],
       [CONTINUING, "/work/alpha"],
       [COMPACTIONS, "/work/alpha"],

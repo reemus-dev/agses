@@ -1,0 +1,16 @@
+$ agses sessions --all --size
+exit 0
+--- stdout: 1594 bytes
+Hex ID          Name                                                                           Project  Idle     Size
+--------------  -----------------------------------------------------------------------------  -------  -------  -------
+1adbe4c1f5521d  Workflow resume fixture                                                        /work/…  ###d##h  6.2 KB
+8a00b652f89dcb  Delegation fixture                                                             /work/…  ###d##h  3.9 KB
+1a3f904c2760b6  Continued fixture                                                              /work/…  ###d##h  2.6 KB
+e066e96fa1f610  Compaction fixture                                                             /work/…  ###d##h  4.1 KB
+6ccb21624a5100  Thread fixture                                                                 /work/…  ###d##h  6.8 KB
+caeb0cc2201c53  Café notes 🚀 キャッシュ層の説明                                               /work/…  ###d##h  1.0 KB
+8e91b33efd8d69  Moved fixture                                                                  /work/…  ###d##h  1.6 KB
+667eb356bb316a  Screenshot description                                                         /work/…  ###d##h  79.2 KB
+a3cde6c1fdb06f  Unnamed sessions fall back to their first prompt. Unnamed sessions fall back…  /work/…  ###d##h  1.1 KB
+4533ae1e4b8c2c  Cache layer explanation                                                        /work/…  ###d##h  865 B
+5e1107e0283563  Renamed session                                                                /work/…  ###d##h  943 B

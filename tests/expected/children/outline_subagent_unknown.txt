@@ -1,0 +1,4 @@
+$ agses outline a0000000-0000-4000-8000-000000000005 --subagent nobody
+exit 1
+--- stderr: 50 bytes
+Error: Unknown subagent "nobody" in this session.

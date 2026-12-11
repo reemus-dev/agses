@@ -1,0 +1,20 @@
+$ agses outline a0000000-0000-4000-8000-000000000001 --extra
+exit 0
+--- stdout: 620 bytes
+---
+hexId: "6ccb21624a5100"
+name: "Thread fixture"
+created: "2026-01-02T01:01:00.000Z"
+project: "/work/alpha"
+transcript: "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000001.jsonl"
+---
+
+#1 user           First prompt with a second line
+#2 assistant      First answer
+#3 turn_duration  { "durationMs": 1200 }
+#4 user           Second prompt
+#5 Read           /work/alpha/notes.md
+#6 Bash           make build [error]
+#7 queued_command { "type": "queued_command", "prompt": "Queued while busy", "source_uuid": "f0000000-0000-4000-8000-00…
+#8 user           Queued while busy
+#9 assistant      Final answer

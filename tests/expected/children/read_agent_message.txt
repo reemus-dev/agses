@@ -1,0 +1,6 @@
+$ agses read a0000000-0000-4000-8000-000000000006 --entry 9
+exit 0
+--- stdout: 205 bytes
+<user entry="9" time="2026-01-02T06:12:00.000Z" subagent="a0000000000000010">
+Another Claude session sent a message: <agent-message from="a0000000000000010">The audit stopped early</agent-message>
+</user>

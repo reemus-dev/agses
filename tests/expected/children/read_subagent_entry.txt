@@ -1,0 +1,13 @@
+$ agses read a0000000-0000-4000-8000-000000000005 --subagent 2 --entry 2
+exit 0
+--- stdout: 184 bytes
+<tool entry="2" time="2026-01-02T05:03:00.000Z" name="Read" callId="toolu_sub_read">
+<input>
+{
+  "file_path": "/work/alpha/spec.md"
+}
+</input>
+<result>
+spec contents
+</result>
+</tool>

@@ -1,0 +1,12 @@
+$ agses workflows a0000000-0000-4000-8000-000000000001
+exit 0
+--- stdout: 234 bytes
+---
+hexId: "6ccb21624a5100"
+name: "Thread fixture"
+created: "2026-01-02T01:01:00.000Z"
+project: "/work/alpha"
+transcript: "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000001.jsonl"
+---
+
+No workflow runs in this session.

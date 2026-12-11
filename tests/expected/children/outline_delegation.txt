@@ -1,0 +1,16 @@
+$ agses outline a0000000-0000-4000-8000-000000000005
+exit 0
+--- stdout: 424 bytes
+---
+hexId: "8a00b652f89dcb"
+name: "Delegation fixture"
+created: "2026-01-02T05:01:00.000Z"
+project: "/work/alpha"
+transcript: "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000005.jsonl"
+---
+
+#1 user      Delegate the work
+#2 Agent     @a0000000000000005 [general-purpose] Spawned task
+#3 Agent     @a0000000000000006 Forked task
+#4 Workflow  @wf_fixture-001 fixture-flow: Fixture run
+#5 assistant All delegated

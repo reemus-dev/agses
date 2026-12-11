@@ -1,0 +1,6 @@
+$ cd delta && CLAUDE_CONFIG_DIR=cwd agses outline d0000000
+exit 1
+--- stderr: 200 bytes
+Error: Ambiguous session ID prefix "d0000000". Matches:
+  191770ee4877f4  d0000000-0000-4000-8000-000000000002  Delta latest
+  9a114cf85d2d1f  d0000000-0000-4000-8000-000000000001  Delta first prompt

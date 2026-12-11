@@ -1,0 +1,16 @@
+$ agses outline a0000000-0000-4000-8000-000000000001 --no-tools
+exit 0
+--- stdout: 355 bytes
+---
+hexId: "6ccb21624a5100"
+name: "Thread fixture"
+created: "2026-01-02T01:01:00.000Z"
+project: "/work/alpha"
+transcript: "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000001.jsonl"
+---
+
+#1 user      First prompt with a second line
+#2 assistant First answer
+#4 user      Second prompt
+#8 user      Queued while busy
+#9 assistant Final answer

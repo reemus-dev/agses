@@ -1,0 +1,13 @@
+$ agses outline b0000000-0000-4000-8000-000000000004
+exit 0
+--- stdout: 266 bytes
+---
+hexId: "667eb356bb316a"
+name: "Screenshot description"
+created: null
+project: "/work/beta"
+transcript: "[ROOT]/projects/-work-beta/b0000000-0000-4000-8000-000000000004.jsonl"
+---
+
+#1 user      Describe this screenshot [image]
+#2 assistant It shows a login form.

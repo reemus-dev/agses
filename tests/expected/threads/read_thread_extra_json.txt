@@ -1,0 +1,108 @@
+$ agses read a0000000-0000-4000-8000-000000000001 --extra --format json
+exit 0
+--- stdout: 2957 bytes
+{
+  "session": {
+    "id": "a0000000-0000-4000-8000-000000000001",
+    "hexId": "6ccb21624a5100",
+    "project": "/work/alpha",
+    "name": "Thread fixture",
+    "created": "2026-01-02T01:01:00.000Z",
+    "lastActivity": "2026-01-02T01:16:00.000Z",
+    "size": 6961,
+    "firstPrompt": "First prompt with a second line",
+    "transcript": "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000001.jsonl",
+    "continues": []
+  },
+  "subagent": null,
+  "events": [
+    {
+      "ref": 1,
+      "kind": "message",
+      "role": "user",
+      "text": "First prompt\nwith a second line",
+      "uuid": "e0000000-0000-4000-8000-000000000013",
+      "timestamp": "2026-01-02T01:01:00.000Z"
+    },
+    {
+      "ref": 2,
+      "kind": "message",
+      "role": "assistant",
+      "text": "First answer",
+      "uuid": "e0000000-0000-4000-8000-000000000015",
+      "timestamp": "2026-01-02T01:03:00.000Z"
+    },
+    {
+      "ref": 3,
+      "kind": "extra",
+      "name": "turn_duration",
+      "text": "{\n  \"durationMs\": 1200\n}",
+      "uuid": "e0000000-0000-4000-8000-000000000016",
+      "timestamp": "2026-01-02T01:04:00.000Z"
+    },
+    {
+      "ref": 4,
+      "kind": "message",
+      "role": "user",
+      "text": "Second prompt",
+      "uuid": "e0000000-0000-4000-8000-000000000022",
+      "timestamp": "2026-01-02T01:10:00.000Z"
+    },
+    {
+      "ref": 5,
+      "kind": "tool",
+      "name": "Read",
+      "preview": "/work/alpha/notes.md",
+      "callId": "toolu_read",
+      "input": {
+        "file_path": "/work/alpha/notes.md"
+      },
+      "result": {
+        "text": "line one\nline two",
+        "error": false
+      },
+      "uuid": "e0000000-0000-4000-8000-000000000023",
+      "timestamp": "2026-01-02T01:11:00.000Z"
+    },
+    {
+      "ref": 6,
+      "kind": "tool",
+      "name": "Bash",
+      "preview": "make build",
+      "callId": "toolu_bash",
+      "input": {
+        "command": "make build"
+      },
+      "result": {
+        "text": "Command failed: make build",
+        "error": true
+      },
+      "uuid": "e0000000-0000-4000-8000-000000000024",
+      "timestamp": "2026-01-02T01:12:00.000Z"
+    },
+    {
+      "ref": 7,
+      "kind": "extra",
+      "name": "queued_command",
+      "text": "{\n  \"type\": \"queued_command\",\n  \"prompt\": \"Queued while busy\",\n  \"source_uuid\": \"f0000000-0000-4000-8000-000000000001\",\n  \"commandMode\": \"prompt\",\n  \"origin\": {\n    \"kind\": \"human\"\n  }\n}",
+      "uuid": "e0000000-0000-4000-8000-000000000027",
+      "timestamp": "2026-01-02T01:15:00.000Z"
+    },
+    {
+      "ref": 8,
+      "kind": "message",
+      "role": "user",
+      "text": "Queued while busy",
+      "uuid": "f0000000-0000-4000-8000-000000000001",
+      "timestamp": null
+    },
+    {
+      "ref": 9,
+      "kind": "message",
+      "role": "assistant",
+      "text": "Final answer",
+      "uuid": "e0000000-0000-4000-8000-000000000028",
+      "timestamp": "2026-01-02T01:16:00.000Z"
+    }
+  ]
+}

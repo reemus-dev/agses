@@ -1,0 +1,36 @@
+$ agses read b0000000-0000-4000-8000-000000000004 --format json
+exit 0
+--- stdout: 881 bytes
+{
+  "session": {
+    "id": "b0000000-0000-4000-8000-000000000004",
+    "hexId": "667eb356bb316a",
+    "project": "/work/beta",
+    "name": "Screenshot description",
+    "created": null,
+    "lastActivity": "2026-01-01T04:02:00.000Z",
+    "size": 81063,
+    "firstPrompt": null,
+    "transcript": "[ROOT]/projects/-work-beta/b0000000-0000-4000-8000-000000000004.jsonl",
+    "continues": []
+  },
+  "subagent": null,
+  "events": [
+    {
+      "ref": 1,
+      "kind": "message",
+      "role": "user",
+      "text": "Describe this screenshot\n[image]",
+      "uuid": "e0000000-0000-4000-8000-000000000007",
+      "timestamp": "2026-01-01T04:01:00.000Z"
+    },
+    {
+      "ref": 2,
+      "kind": "message",
+      "role": "assistant",
+      "text": "It shows a login form.",
+      "uuid": "e0000000-0000-4000-8000-000000000008",
+      "timestamp": "2026-01-01T04:02:00.000Z"
+    }
+  ]
+}

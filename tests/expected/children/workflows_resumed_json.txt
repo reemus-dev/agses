@@ -1,0 +1,73 @@
+$ agses workflows a0000000-0000-4000-8000-000000000006 --format json
+exit 0
+--- stdout: 1801 bytes
+{
+  "session": {
+    "id": "a0000000-0000-4000-8000-000000000006",
+    "hexId": "1adbe4c1f5521d",
+    "project": "/work/alpha",
+    "name": "Workflow resume fixture",
+    "created": "2026-01-02T06:01:00.000Z",
+    "lastActivity": "2026-01-02T06:13:00.000Z",
+    "size": 6365,
+    "firstPrompt": "Run the review workflow",
+    "transcript": "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000006.jsonl",
+    "continues": []
+  },
+  "runs": [
+    {
+      "runId": "wf_resume-002",
+      "name": "review-flow",
+      "summary": "Review run",
+      "status": "completed",
+      "launches": [
+        {
+          "ref": 2,
+          "taskId": "wtask0002",
+          "notice": {
+            "ref": 3,
+            "status": "failed"
+          }
+        },
+        {
+          "ref": 5,
+          "taskId": "wtask0003",
+          "notice": {
+            "ref": 6,
+            "status": "completed"
+          }
+        }
+      ],
+      "scriptPath": "/work/alpha/review.js",
+      "snapshot": "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000006/workflows/wf_resume-002.json",
+      "error": null,
+      "tokens": null,
+      "toolCalls": null,
+      "duration": null,
+      "agents": 2
+    },
+    {
+      "runId": "wf_killed-003",
+      "name": "audit-flow",
+      "summary": "Audit run",
+      "status": "killed",
+      "launches": [
+        {
+          "ref": 7,
+          "taskId": "wtask0004",
+          "notice": {
+            "ref": 8,
+            "status": "completed"
+          }
+        }
+      ],
+      "scriptPath": "/work/alpha/audit.js",
+      "snapshot": "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000006/workflows/wf_killed-003.json",
+      "error": null,
+      "tokens": 3400,
+      "toolCalls": 7,
+      "duration": 65000,
+      "agents": 3
+    }
+  ]
+}

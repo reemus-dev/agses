@@ -1,0 +1,4 @@
+$ agses sessions -p nowhere
+exit 1
+--- stderr: 34 bytes
+Error: Unknown project "nowhere".

@@ -1,0 +1,23 @@
+$ agses read a0000000-0000-4000-8000-000000000001 --role user
+exit 0
+--- stdout: 405 bytes
+---
+hexId: "6ccb21624a5100"
+name: "Thread fixture"
+created: "2026-01-02T01:01:00.000Z"
+project: "/work/alpha"
+transcript: "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000001.jsonl"
+---
+
+<user entry="1" time="2026-01-02T01:01:00.000Z">
+First prompt
+with a second line
+</user>
+
+<user entry="4" time="2026-01-02T01:10:00.000Z">
+Second prompt
+</user>
+
+<user entry="8">
+Queued while busy
+</user>

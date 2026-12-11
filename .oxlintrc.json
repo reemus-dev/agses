@@ -92,6 +92,11 @@
       // The entry imports every command.
       "files": ["src/index.ts"],
       "rules": {"import/max-dependencies": "off"}
+    },
+    {
+      // The fixture generator is one script of data, one block per session.
+      "files": ["test/fixtures.ts"],
+      "rules": {"max-lines": "off"}
     }
   ]
 }

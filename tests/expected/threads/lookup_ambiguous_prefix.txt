@@ -1,0 +1,10 @@
+$ agses outline a0000000
+exit 1
+--- stderr: 583 bytes
+Error: Ambiguous session ID prefix "a0000000". Matches:
+  1adbe4c1f5521d  a0000000-0000-4000-8000-000000000006  /work/alpha  Workflow resume fixture
+  8a00b652f89dcb  a0000000-0000-4000-8000-000000000005  /work/alpha  Delegation fixture
+  1a3f904c2760b6  a0000000-0000-4000-8000-000000000004  /work/alpha  Continued fixture
+  e066e96fa1f610  a0000000-0000-4000-8000-000000000002  /work/alpha  Compaction fixture
+  6ccb21624a5100  a0000000-0000-4000-8000-000000000001  /work/alpha  Thread fixture
+  788756b26fbd76  a0000000-0000-4000-8000-000000000003  /work/alpha  Continued fixture

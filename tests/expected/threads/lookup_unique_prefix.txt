@@ -1,0 +1,13 @@
+$ agses outline c0000000
+exit 0
+--- stdout: 254 bytes
+---
+hexId: "3ec4c7cb116b42"
+name: "Moved fixture"
+created: "2026-01-01T05:01:00.000Z"
+project: "/work/beta"
+transcript: "[ROOT]/projects/-work-gamma/c0000000-0000-4000-8000-000000000001.jsonl"
+---
+
+#1 user      Started in gamma
+#2 assistant Gamma answer

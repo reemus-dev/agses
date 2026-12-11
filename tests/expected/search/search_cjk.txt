@@ -1,0 +1,14 @@
+$ agses search '漢字' --all
+exit 0
+--- stdout: 385 bytes
+---
+hexId: "caeb0cc2201c53"
+name: "Café notes 🚀 キャッシュ層の説明"
+created: "2026-01-01T07:01:00.000Z"
+project: "/work/beta"
+transcript: "[ROOT]/projects/-work-beta/b0000000-0000-4000-8000-000000000006.jsonl"
+---
+
+<assistant entry="2" time="2026-01-01T07:02:00.000Z" match="true">
+Voilà, the école team gets the résumé: 漢字とかなの説明 🚀🚀
+</assistant>

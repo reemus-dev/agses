@@ -1,0 +1,4 @@
+$ agses read a0000000-0000-4000-8000-000000000001 --tokens many
+exit 1
+--- stderr: 44 bytes
+Error: --tokens must be a positive integer.

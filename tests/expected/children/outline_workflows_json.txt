@@ -1,0 +1,138 @@
+$ agses outline a0000000-0000-4000-8000-000000000006 --format json
+exit 0
+--- stdout: 3774 bytes
+{
+  "session": {
+    "id": "a0000000-0000-4000-8000-000000000006",
+    "hexId": "1adbe4c1f5521d",
+    "project": "/work/alpha",
+    "name": "Workflow resume fixture",
+    "created": "2026-01-02T06:01:00.000Z",
+    "lastActivity": "2026-01-02T06:13:00.000Z",
+    "size": 6365,
+    "firstPrompt": "Run the review workflow",
+    "transcript": "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000006.jsonl",
+    "continues": []
+  },
+  "subagent": null,
+  "omittedBefore": 0,
+  "omittedAfter": 0,
+  "events": [
+    {
+      "ref": 1,
+      "kind": "message",
+      "label": "user",
+      "timestamp": "2026-01-02T06:01:00.000Z",
+      "preview": "Run the review workflow"
+    },
+    {
+      "ref": 2,
+      "kind": "tool",
+      "label": "Workflow",
+      "timestamp": "2026-01-02T06:02:00.000Z",
+      "preview": "review-flow",
+      "error": false,
+      "workflow": {
+        "runId": "wf_resume-002",
+        "taskId": "wtask0002",
+        "name": "review-flow",
+        "summary": null,
+        "scriptPath": null
+      }
+    },
+    {
+      "ref": 3,
+      "kind": "message",
+      "label": "user",
+      "timestamp": "2026-01-02T06:04:00.000Z",
+      "preview": "<task-notification> <task-id>wtask0002</task-id> <status>failed</status> <summary>Workflow failed</summary> </task-notification>",
+      "workflow": {
+        "runId": "wf_resume-002",
+        "taskId": "wtask0002",
+        "name": "review-flow",
+        "summary": null,
+        "scriptPath": null
+      }
+    },
+    {
+      "ref": 4,
+      "kind": "message",
+      "label": "assistant",
+      "timestamp": "2026-01-02T06:05:00.000Z",
+      "preview": "The review failed, resuming it"
+    },
+    {
+      "ref": 5,
+      "kind": "tool",
+      "label": "Workflow",
+      "timestamp": "2026-01-02T06:06:00.000Z",
+      "preview": "(inline script)",
+      "error": false,
+      "workflow": {
+        "runId": "wf_resume-002",
+        "taskId": "wtask0003",
+        "name": null,
+        "summary": null,
+        "scriptPath": null
+      }
+    },
+    {
+      "ref": 6,
+      "kind": "message",
+      "label": "user",
+      "timestamp": "2026-01-02T06:08:00.000Z",
+      "preview": "<task-notification> <task-id>wtask0003</task-id> <status>completed</status> <summary>Workflow completed</summary> </task-notification>",
+      "workflow": {
+        "runId": "wf_resume-002",
+        "taskId": "wtask0003",
+        "name": null,
+        "summary": null,
+        "scriptPath": null
+      }
+    },
+    {
+      "ref": 7,
+      "kind": "tool",
+      "label": "Workflow",
+      "timestamp": "2026-01-02T06:09:00.000Z",
+      "preview": "audit-flow: Audit run",
+      "error": false,
+      "workflow": {
+        "runId": "wf_killed-003",
+        "taskId": "wtask0004",
+        "name": "audit-flow",
+        "summary": "Audit run",
+        "scriptPath": null
+      }
+    },
+    {
+      "ref": 8,
+      "kind": "message",
+      "label": "user",
+      "timestamp": "2026-01-02T06:11:00.000Z",
+      "preview": "<task-notification> <task-id>wtask0004</task-id> <status>completed</status> <summary>Workflow completed</summary> </task-notification>",
+      "workflow": {
+        "runId": "wf_killed-003",
+        "taskId": "wtask0004",
+        "name": "audit-flow",
+        "summary": "Audit run",
+        "scriptPath": null
+      }
+    },
+    {
+      "ref": 9,
+      "kind": "message",
+      "label": "user",
+      "timestamp": "2026-01-02T06:12:00.000Z",
+      "preview": "Another Claude session sent a message: <agent-message from=\"a0000000000000010\">The audit stopped early</agent-message>",
+      "subagent": "a0000000000000010"
+    },
+    {
+      "ref": 10,
+      "kind": "message",
+      "label": "assistant",
+      "timestamp": "2026-01-02T06:13:00.000Z",
+      "preview": "Both workflows settled"
+    }
+  ]
+}

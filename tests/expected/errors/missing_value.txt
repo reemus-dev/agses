@@ -1,0 +1,4 @@
+$ agses read a0000000-0000-4000-8000-000000000001 --entry
+exit 1
+--- stderr: 40 bytes
+Error: Option --entry requires a value.

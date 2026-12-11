@@ -1,0 +1,16 @@
+$ agses outline a0000000-0000-4000-8000-000000000004 --subagent a0000000000000003
+exit 0
+--- stdout: 391 bytes
+---
+hexId: "1a3f904c2760b6"
+name: "Continued fixture"
+created: "2026-01-02T03:01:00.000Z"
+project: "/work/alpha"
+transcript: "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000003/subagents/agent-a0000000000000003.jsonl"
+subagent: "a0000000000000003"
+agentType: "general-purpose"
+description: "Old subagent"
+---
+
+#1 user      Check the old code
+#2 assistant The old code is fine.

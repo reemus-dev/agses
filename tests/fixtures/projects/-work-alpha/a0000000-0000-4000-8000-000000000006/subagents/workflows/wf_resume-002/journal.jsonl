@@ -1,0 +1,6 @@
+{"type":"started","agentId":"a0000000000000008","label":"Scan the code","phase":"Scan"}
+{"type":"failed","agentId":"a0000000000000008"}
+{"type":"started","agentId":"a0000000000000008","label":"Scan the code","phase":"Scan"}
+{"type":"result","agentId":"a0000000000000008","result":"Scanned"}
+{"type":"started","agentId":"a0000000000000009","label":"Fix the findings","phase":"Fix"}
+{"type":"result","agentId":"a0000000000000009","result":"Fixed"}

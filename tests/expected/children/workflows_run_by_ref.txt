@@ -1,0 +1,22 @@
+$ agses workflows a0000000-0000-4000-8000-000000000005 --run 4
+exit 0
+--- stdout: 581 bytes
+---
+run: "wf_fixture-001"
+name: "fixture-flow"
+status: "unknown"
+error: null
+launches: "#4"
+tokens: null
+duration: null
+hexId: "8a00b652f89dcb"
+sessionName: "Delegation fixture"
+project: "/work/alpha"
+summary: "Fixture run"
+script: null
+snapshot: null
+---
+
+Phase     Agent               Label                 Model  State  Tokens  Tools  Duration  Result
+--------  ------------------  --------------------  -----  -----  ------  -----  --------  ---------------------
+Research  @a0000000000000007  Research the fixture  -      done   -       -      -         Workflow agent answer

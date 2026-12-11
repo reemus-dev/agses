@@ -1,0 +1,18 @@
+$ agses outline a0000000-0000-4000-8000-000000000005 --subagent a0000000000000005
+exit 0
+--- stdout: 442 bytes
+---
+hexId: "8a00b652f89dcb"
+name: "Delegation fixture"
+created: "2026-01-02T05:01:00.000Z"
+project: "/work/alpha"
+transcript: "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000005/subagents/agent-a0000000000000005.jsonl"
+subagent: "a0000000000000005"
+agentType: "general-purpose"
+description: "Spawned task"
+---
+
+#1 user      Do the spawned task
+#2 Read      /work/alpha/spec.md
+#3 Grep      TODO in .
+#4 assistant Spawned answer

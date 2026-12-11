@@ -1,0 +1,38 @@
+$ agses search 'Before the compactions' --all --format json
+exit 0
+--- stdout: 953 bytes
+{
+  "query": "Before the compactions",
+  "role": "both",
+  "context": 0,
+  "regex": false,
+  "caseSensitive": false,
+  "matches": [
+    {
+      "session": {
+        "id": "a0000000-0000-4000-8000-000000000002",
+        "hexId": "e066e96fa1f610",
+        "project": "/work/alpha",
+        "name": "Compaction fixture",
+        "created": "2026-01-02T02:01:00.000Z",
+        "lastActivity": "2026-01-02T02:10:00.000Z",
+        "size": 4195,
+        "firstPrompt": "Before the compactions",
+        "transcript": "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000002.jsonl",
+        "continues": []
+      },
+      "subagent": null,
+      "messages": [
+        {
+          "ref": 1,
+          "kind": "message",
+          "role": "user",
+          "text": "Before the compactions",
+          "uuid": "e0000000-0000-4000-8000-000000000029",
+          "timestamp": "2026-01-02T02:01:00.000Z",
+          "match": true
+        }
+      ]
+    }
+  ]
+}

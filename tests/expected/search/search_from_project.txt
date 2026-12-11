@@ -1,0 +1,34 @@
+$ cd delta && CLAUDE_CONFIG_DIR=cwd agses search Delta
+exit 0
+--- stdout: 799 bytes
+---
+hexId: "191770ee4877f4"
+name: "Delta latest"
+created: "2026-01-03T02:01:00.000Z"
+project: "[ROOT]/delta"
+transcript: "[ROOT]/cwd/projects/-sandbox-delta/d0000000-0000-4000-8000-000000000002.jsonl"
+---
+
+<user entry="1" time="2026-01-03T02:01:00.000Z" match="true">
+Delta latest prompt
+</user>
+
+<assistant entry="2" time="2026-01-03T02:02:00.000Z" match="true">
+Delta latest answer
+</assistant>
+
+---
+hexId: "9a114cf85d2d1f"
+name: "Delta first prompt"
+created: "2026-01-03T01:01:00.000Z"
+project: "[ROOT]/delta"
+transcript: "[ROOT]/cwd/projects/-sandbox-delta/d0000000-0000-4000-8000-000000000001.jsonl"
+---
+
+<user entry="1" time="2026-01-03T01:01:00.000Z" match="true">
+Delta first prompt
+</user>
+
+<assistant entry="2" time="2026-01-03T01:02:00.000Z" match="true">
+Delta first answer
+</assistant>

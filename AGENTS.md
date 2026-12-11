@@ -54,6 +54,12 @@ Run from source with `bun src/index.ts <command>`.
 on them. `test/fixtures.ts` writes them. Change it rather than the transcripts,
 and run `bun test/fixtures.ts`.
 
+A port to Rust is under way in the same repo: `Cargo.toml`, `src/main.rs` and
+`tests/`. `tests/golden.rs` checks the CLI against what the published 0.3.1
+printed on the fixtures, recorded in `tests/expected`. `mise run compare` sets
+the Rust build against 0.3.1 on your own sessions. `tests/DIFFERENCES.md` lists
+the intended differences.
+
 Release with `mise run release patch NOTES` (or `minor`, `major`, an exact
 version), where `NOTES` is a Markdown file of release notes. It sets the version
 in `package.json`, commits, tags with the notes as the message and pushes. The

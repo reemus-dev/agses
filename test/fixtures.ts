@@ -1,9 +1,12 @@
-// Writes the Claude Code transcripts in tests/fixtures/projects
+// Writes the Claude Code transcripts in tests/fixtures/projects, and a second
+// store in tests/fixtures/cwd/projects
 import {mkdirSync, rmSync, writeFileSync} from "node:fs";
 import path from "node:path";
 
 const root = path.join(import.meta.dir, "../tests/fixtures/projects");
+const cwdRoot = path.join(import.meta.dir, "../tests/fixtures/cwd/projects");
 rmSync(root, {recursive: true, force: true});
+rmSync(cwdRoot, {recursive: true, force: true});
 
 type Entry = Record<string, unknown>;
 
@@ -117,8 +120,8 @@ const toolUse = (id: string, name: string, input: Entry) => ({
   input,
 });
 
-function write(project: string, file: string, lines: unknown[]) {
-  const target = path.join(root, project, file);
+function write(project: string, file: string, lines: unknown[], base = root) {
+  const target = path.join(base, project, file);
   mkdirSync(path.dirname(target), {recursive: true});
   writeFileSync(
     target,
@@ -513,6 +516,225 @@ const BETA = "-work-beta";
   ]);
   t.meta({type: "ai-title", aiTitle: "Café notes 🚀 キャッシュ層の説明"});
   write(BETA, `${id}.jsonl`, t.entries);
+}
+
+// ─── A store whose project the tests can run inside ────────────────────────
+
+// The Rust golden tests replace @ROOT@ with the directory of their fixture
+// copy, so a command can start inside the delta project and find it from its
+// cwd. Its path differs by machine, so it stays out of the main store, whose
+// listings print every project's path.
+{
+  const DELTA = "-sandbox-delta";
+  const older = sessionUuid("d", 1);
+  const t = transcript(older, "@ROOT@/delta", "2026-01-03T01:00:00Z");
+  t.user("Delta first prompt");
+  t.assistant("msg_e1", [text("Delta first answer")]);
+  write(DELTA, `${older}.jsonl`, t.entries, cwdRoot);
+
+  const newer = sessionUuid("d", 2);
+  const u = transcript(newer, "@ROOT@/delta", "2026-01-03T02:00:00Z");
+  u.user("Delta latest prompt");
+  u.assistant("msg_e2", [text("Delta latest answer")]);
+  u.meta({type: "ai-title", aiTitle: "Delta latest"});
+  write(DELTA, `${newer}.jsonl`, u.entries, cwdRoot);
+
+  // A session in another project, which a lookup from delta falls back to
+  const other = sessionUuid("e", 1);
+  const v = transcript(other, "/work/epsilon", "2026-01-03T03:00:00Z");
+  v.user("Epsilon prompt mentions Delta");
+  v.assistant("msg_e3", [text("Epsilon answer")]);
+  v.meta({type: "ai-title", aiTitle: "Epsilon fixture"});
+  write("-work-epsilon", `${other}.jsonl`, v.entries, cwdRoot);
+}
+
+// ─── Alpha: a resumed workflow run and a message from a subagent ────────────
+
+{
+  const id = sessionUuid("a", 6);
+  const resumed = "wf_resume-002";
+  const killed = "wf_killed-003";
+  const t = transcript(id, "/work/alpha", "2026-01-02T06:00:00Z");
+  const notice = (taskId: string, status: string) =>
+    t.user(
+      `<task-notification>\n<task-id>${taskId}</task-id>\n<status>${status}</status>\n<summary>Workflow ${status}</summary>\n</task-notification>`,
+    );
+  const launch = (
+    messageId: string,
+    callId: string,
+    runId: string,
+    taskId: string,
+    fields: Entry,
+  ) => {
+    const call = t.assistant(messageId, [
+      toolUse(callId, "Workflow", {script: "review.js"}),
+    ]);
+    t.result(call, callId, "Workflow launched", {
+      toolUseResult: {
+        status: "async_launched",
+        taskId,
+        runId,
+        ...fields,
+      },
+    });
+  };
+
+  t.user("Run the review workflow");
+  launch("msg_r1", "toolu_review_1", resumed, "wtask0002", {
+    workflowName: "review-flow",
+  });
+  notice("wtask0002", "failed");
+  t.assistant("msg_r2", [text("The review failed, resuming it")]);
+  // The resume reuses the run under a new task, and its result names no run
+  launch("msg_r3", "toolu_review_2", resumed, "wtask0003", {});
+  notice("wtask0003", "completed");
+  launch("msg_r4", "toolu_audit", killed, "wtask0004", {
+    workflowName: "audit-flow",
+    summary: "Audit run",
+  });
+  // The current snapshot's status outranks the notice's
+  notice("wtask0004", "completed");
+  t.user(
+    'Another Claude session sent a message: <agent-message from="a0000000000000010">The audit stopped early</agent-message>',
+  );
+  t.assistant("msg_r5", [text("Both workflows settled")]);
+  t.meta({type: "ai-title", aiTitle: "Workflow resume fixture"});
+  write(ALPHA, `${id}.jsonl`, t.entries);
+
+  const files = (relative: string, value: unknown) => {
+    const target = path.join(root, ALPHA, id, relative);
+    mkdirSync(path.dirname(target), {recursive: true});
+    writeFileSync(target, JSON.stringify(value));
+  };
+  const agent = (
+    runId: string,
+    agentId: string,
+    start: string,
+    phase: string,
+    answer: string,
+  ) => {
+    const worker = transcript(id, "/work/alpha", start, {
+      isSidechain: true,
+      agentId,
+    });
+    worker.user(`Work on ${phase}`, {}, null);
+    worker.assistant(`msg_${agentId}`, [text(answer)]);
+    write(
+      ALPHA,
+      `${id}/subagents/workflows/${runId}/agent-${agentId}.jsonl`,
+      worker.entries,
+    );
+    files(`subagents/workflows/${runId}/agent-${agentId}.meta.json`, {
+      agentType: "workflow",
+      workflowPhase: phase,
+    });
+  };
+
+  // The snapshot describes the first launch, so the second launch's notice
+  // gives the status, and the journal alone gives the agents
+  agent(
+    resumed,
+    "a0000000000000008",
+    "2026-01-02T06:01:00Z",
+    "Scan",
+    "Scanned",
+  );
+  agent(resumed, "a0000000000000009", "2026-01-02T06:02:00Z", "Fix", "Fixed");
+  write(ALPHA, `${id}/subagents/workflows/${resumed}/journal.jsonl`, [
+    {
+      type: "started",
+      agentId: "a0000000000000008",
+      label: "Scan the code",
+      phase: "Scan",
+    },
+    {type: "failed", agentId: "a0000000000000008"},
+    {
+      type: "started",
+      agentId: "a0000000000000008",
+      label: "Scan the code",
+      phase: "Scan",
+    },
+    {type: "result", agentId: "a0000000000000008", result: "Scanned"},
+    {
+      type: "started",
+      agentId: "a0000000000000009",
+      label: "Fix the findings",
+      phase: "Fix",
+    },
+    {type: "result", agentId: "a0000000000000009", result: "Fixed"},
+  ]);
+  files(`workflows/${resumed}.json`, {
+    taskId: "wtask0002",
+    status: "failed",
+    workflowName: "review-flow",
+    summary: "Review run",
+    scriptPath: "/work/alpha/review.js",
+    error: "Scan failed",
+    totalTokens: 1200,
+    phases: [{title: "Scan"}, {title: "Fix"}],
+  });
+
+  // The snapshot describes the latest launch: a killed run, whose unfinished
+  // agent shows as stopped, with one result a resume reused
+  agent(
+    killed,
+    "a0000000000000010",
+    "2026-01-02T06:03:00Z",
+    "Audit",
+    "Audited",
+  );
+  write(ALPHA, `${id}/subagents/workflows/${killed}/journal.jsonl`, [
+    {
+      type: "started",
+      agentId: "a0000000000000010",
+      label: "Audit the code",
+      phase: "Audit",
+    },
+    {
+      type: "started",
+      agentId: "a0000000000000011",
+      label: "Write the report",
+      phase: "Report",
+    },
+  ]);
+  files(`workflows/${killed}.json`, {
+    taskId: "wtask0004",
+    status: "killed",
+    workflowName: "audit-flow",
+    scriptPath: "/work/alpha/audit.js",
+    result: {findings: 2, notes: ["first", "second"]},
+    totalTokens: 3400,
+    totalToolCalls: 7,
+    durationMs: 65_000,
+    phases: [{title: "Audit"}, {title: "Report"}, {title: "Publish"}],
+    workflowProgress: [
+      {
+        type: "workflow_agent",
+        agentId: "a0000000000000012",
+        label: "Reuse the baseline",
+        phaseTitle: "Audit",
+        cached: true,
+        resultPreview: "Baseline",
+      },
+      {
+        type: "workflow_agent",
+        agentId: "a0000000000000010",
+        phaseTitle: "Audit",
+        model: "claude-sonnet-4-5",
+        state: "done",
+        tokens: 2100,
+        toolCalls: 5,
+        durationMs: 40_000,
+      },
+      {
+        type: "workflow_agent",
+        agentId: "a0000000000000011",
+        phaseTitle: "Report",
+        state: "running",
+        tokens: 1300,
+      },
+    ],
+  });
 }
 
 console.log(`Wrote fixtures to ${root}`);

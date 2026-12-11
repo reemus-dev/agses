@@ -1,0 +1,7 @@
+$ agses read a0000000-0000-4000-8000-000000000001 --entry 1
+exit 0
+--- stdout: 89 bytes
+<user entry="1" time="2026-01-02T01:01:00.000Z">
+First prompt
+with a second line
+</user>

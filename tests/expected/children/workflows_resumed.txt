@@ -1,0 +1,15 @@
+$ agses workflows a0000000-0000-4000-8000-000000000006
+exit 0
+--- stdout: 487 bytes
+---
+hexId: "1adbe4c1f5521d"
+name: "Workflow resume fixture"
+created: "2026-01-02T06:01:00.000Z"
+project: "/work/alpha"
+transcript: "[ROOT]/projects/-work-alpha/a0000000-0000-4000-8000-000000000006.jsonl"
+---
+
+Launch  Run            Name         Status     Agents  Tokens  Duration
+------  -------------  -----------  ---------  ------  ------  --------
+#2, #5  wf_resume-002  review-flow  completed  2       -       -
+#7      wf_killed-003  audit-flow   killed     3       3k      1m05s

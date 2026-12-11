@@ -1,0 +1,4 @@
+$ agses read a0000000-0000-4000-8000-000000000001 --entry 99
+exit 1
+--- stderr: 41 bytes
+Error: Session entry #99 does not exist.

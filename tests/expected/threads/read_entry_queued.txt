@@ -1,0 +1,14 @@
+$ agses read a0000000-0000-4000-8000-000000000001 --entry 7
+exit 0
+--- stdout: 268 bytes
+<extra entry="7" time="2026-01-02T01:15:00.000Z" name="queued_command">
+{
+  "type": "queued_command",
+  "prompt": "Queued while busy",
+  "source_uuid": "f0000000-0000-4000-8000-000000000001",
+  "commandMode": "prompt",
+  "origin": {
+    "kind": "human"
+  }
+}
+</extra>

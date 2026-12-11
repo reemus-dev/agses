@@ -1,0 +1,14 @@
+$ agses read a0000000-0000-4000-8000-000000000001 --entry 5
+exit 0
+--- stdout: 185 bytes
+<tool entry="5" time="2026-01-02T01:11:00.000Z" name="Read" callId="toolu_read">
+<input>
+{
+  "file_path": "/work/alpha/notes.md"
+}
+</input>
+<result>
+line one
+line two
+</result>
+</tool>
